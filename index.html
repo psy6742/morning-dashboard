@@ -2645,6 +2645,8 @@ function timerAct(k,act){
     if(t.left<=0){t.left=total;t.ended=false;t.cue11=false;t.ran=false;}
     if(t.running){
       t.left=liveLeft(t);t.running=false;t.since=null;
+      /* v50: 11초 버저가 울리는 중에 일시정지하면 소리도 바로 끈다(00:00을 넘겨 재생되던 버저가 남지 않게) */
+      buzzOk=false;stopBuzz();
     }else{
       t.running=true;t.since=Date.now();t.ran=true;buzzOk=false;stopBuzz();primeBuzz();
     }
@@ -2678,7 +2680,12 @@ function tickOneTimer(k){
   if(left<=0){
     t.left=0;t.running=false;t.since=null;t.ended=true;t.cue11=false;
     save();renderTimerKey(k);
-    if(shown){stopBuzz();if(!buzzOk)playBeep();}       /* 유튜브 버저가 울리지 못한 환경에서만 00:00 효과음 */
+    if(shown){
+      /* v50: 11초 전에 시작한 유튜브 버저는 00:00에서 자르지 않는다 — 버퍼링 1~2초로 소리가 중간에 끊기던 문제.
+         영상이 끝날 때(e.data===0)나 안전 상한 16초에서 정리하고, 끝내 울리지 못했을 때만 효과음으로 대신한다. */
+      if(buzzOk||yttPlayed||(yttWantPlay&&yttStarted()))buzzOk=true;
+      else{stopBuzz();playBeep();}                     /* 유튜브 버저가 울리지 못한 환경에서만 00:00 효과음 */
+    }
     return;
   }
   t.left=left;t.since=Date.now();
@@ -2851,7 +2858,10 @@ function stopSong(){
    타이머 ▶ 시작 · 🔊 소리 켜기 · 화면 터치에서 미리 깨워 두고,
    남은 시간이 11초가 되는 순간 1회만 재생합니다. 유튜브가 막힌 환경에서만 00:00에 효과음. */
 const YT_TIMER_ID='VKDa227lMr0';
+const BUZZ_CAP_MS=16000;   /* v50: 00:00을 넘겨도 영상이 끝날 때까지 재생 — 그래도 안 끝나면 16초에서 안전 정지 */
 let YTT=null,yttReady=false,yttFailed=false,yttPrimed=false,yttWantPlay=false,yttPlayingState=false;
+let yttPlayed=false;       /* v50: 이번 버저가 실제로 소리를 냈는지 (00:00 효과음 폴백 판단) */
+let yttCapTimer=null;      /* v50: 16초 안전 상한 타이머 */
 let buzzOk=false;                                  /* 이번 타이머에서 버저가 실제로 울렸는지 */
 function yttState(){try{return YTT?YTT.getPlayerState():-1;}catch(e){return -1;}}
 function yttStarted(){const s=yttState();return s===1||s===3;}
@@ -2868,17 +2878,38 @@ function yttCreate(){
           if(soundUnlocked||S.settings.sound)primeBuzz();
         },
         onStateChange(e){
-          if(e.data===1||e.data===3)yttPlayingState=true;
-          else if(e.data===0||e.data===2)yttPlayingState=false;
+          if(e.data===1||e.data===3){
+            yttPlayingState=true;
+            if(yttWantPlay)yttPlayed=true;          /* v50: 이번 버저가 실제로 소리를 냈다 */
+            syncWakeHold();                         /* 버저가 나는 동안 무음 영상은 내려 둔다 (iPadOS 미디어 세션 충돌) */
+          }else if(e.data===0){
+            /* v50: 버저의 끝은 타이머 00:00이 아니라 **영상 종료** — 끝나면 그때 정리한다 */
+            yttPlayingState=false;yttWantPlay=false;
+            if(yttCapTimer){clearTimeout(yttCapTimer);yttCapTimer=null;}
+            syncWakeHold();
+          }else if(e.data===2){
+            yttPlayingState=false;
+            if(yttWantPlay){
+              /* iPadOS가 미디어 세션을 뺏어 슬쩍 멈춘 경우 — 아직 버저 구간(16초 상한)이면 곧바로 다시 튼다 */
+              [300,900,1600].forEach(d=>setTimeout(()=>{
+                if(!yttWantPlay)return;
+                try{
+                  const st=(YTT&&YTT.getPlayerState)?YTT.getPlayerState():-1;
+                  if(st!==1&&st!==0){YTT.unMute();YTT.setVolume(100);YTT.playVideo();}
+                }catch(err){}
+              },d));
+            }
+            syncWakeHold();
+          }
         },
-        onError(){yttFailed=true;yttPlayingState=false;}
+        onError(){yttFailed=true;yttPlayingState=false;if(yttWantPlay){yttWantPlay=false;syncWakeHold();}}
       }
     });
   }catch(e){yttFailed=true;}
 }
 function primeBuzz(){
   if(!yttReady||yttFailed||yttPrimed||!YTT)return;
-  if(yttWantPlay)return;
+  if(yttWantPlay)return;               /* v50: 버저가 나는 중이면 미리 깨우기가 절대 끼어들지 않는다 */
   const ua=navigator.userActivation;
   if(ua&&ua.isActive===false)return;
   yttPrimed=true;
@@ -2894,17 +2925,26 @@ function primeBuzz(){
 }
 function playBuzz(){
   if(!yttReady||yttFailed||!YTT)return false;
-  try{yttWantPlay=true;YTT.setVolume(100);YTT.seekTo(0,true);YTT.unMute();YTT.playVideo();return true;}
-  catch(e){yttWantPlay=false;return false;}
+  try{
+    yttWantPlay=true;yttPlayed=false;yttPlayingState=false;
+    YTT.setVolume(100);YTT.seekTo(0,true);YTT.unMute();YTT.playVideo();
+    if(yttCapTimer)clearTimeout(yttCapTimer);
+    yttCapTimer=setTimeout(()=>{if(yttWantPlay)stopBuzz();},BUZZ_CAP_MS);   /* 안전 상한 16초 */
+    syncWakeHold();        /* v50: 무음 영상이 미디어 세션을 잡고 있으면 먼저 내려 둔다 */
+    return true;
+  }
+  catch(e){yttWantPlay=false;syncWakeHold();return false;}
 }
 function stopBuzz(){
-  yttWantPlay=false;yttPlayingState=false;
+  yttWantPlay=false;yttPlayingState=false;yttPlayed=false;
+  if(yttCapTimer){clearTimeout(yttCapTimer);yttCapTimer=null;}
   try{if(YTT&&yttReady){YTT.pauseVideo();YTT.seekTo(0,true);}}catch(e){}
+  syncWakeHold();          /* v50: 버저가 끝났으면 화면 유지가 필요할 때 무음 영상을 다시 켠다 */
 }
 /* 남은 11초 도달 → 버저 1회. 실제로 시작했는지 0.9초 뒤 확인해 00:00 폴백 여부를 정함 */
 function buzzAtCue(){
   buzzOk=playBuzz();
-  if(buzzOk)setTimeout(()=>{if(!yttStarted())buzzOk=false;},900);
+  if(buzzOk)setTimeout(()=>{if(!yttStarted()&&!yttPlayed)buzzOk=false;},900);
 }
 /* 설정의 '🔔 식사 타이머 소리 미리 듣기 / 정지' */
 function toggleBuzzPreview(){
@@ -3631,7 +3671,8 @@ function wakeActive(){
    유튜브 플레이어(출발 노래 YTP · 샤워 YTS · 배틀 BGM YTB) 중 하나라도 소리를 내고 있으면
    무음 영상을 잠시 멈춰 두고(그 유튜브가 화면을 대신 붙잡음), 모두 멈추면 필요한 만큼 다시 켭니다. */
 function ytAudioOn(){
-  try{return !!(ytPlaying||ysWantPlay||ybWantPlay);}catch(e){return false;}
+  /* v50: 식사 버저(yttWantPlay)를 빠뜨려 무음 영상이 계속 돌았고, iPadOS가 2~3초 만에 유튜브를 강제 일시정지시켰다 */
+  try{return !!(ytPlaying||ysWantPlay||ybWantPlay||yttWantPlay);}catch(e){return false;}
 }
 function syncWakeHold(){
   if(ytAudioOn()){if(!wlMediaHold)holdWakeForYt();}
