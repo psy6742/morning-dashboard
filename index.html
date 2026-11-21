@@ -785,6 +785,35 @@ body.ball-locked .dex-btn .pokeball:active{transform:none}
 .ball-lock-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px}
 .sb-grant:disabled{background:#F0F2F5;color:#A9B2BE;border-color:#CBD3DD;box-shadow:none;cursor:default}
 
+/* ── 🔒 보호자용 설정 비밀번호 (v49) ───── */
+#modal-pin{z-index:55}
+.pin-modal{position:relative;width:min(88vw,340px);max-width:min(88vw,340px);padding:18px 20px 14px;text-align:center}
+.pin-modal h3{margin:0 0 3px;font-size:19px}
+.pin-x{position:absolute;top:8px;right:10px;font-family:inherit;font-weight:900;font-size:15px;width:30px;height:30px;
+  border:2.5px solid var(--ink);border-radius:99px;background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 2px 0 rgba(34,43,56,.2);line-height:1}
+.pin-x:active{transform:translateY(1px)}
+.pin-sub{font-size:12.5px;font-weight:800;color:var(--ink-soft);line-height:1.35;margin-bottom:8px}
+.pin-dots{display:flex;justify-content:center;gap:13px;margin:4px 0 2px}
+.pin-dots i{width:20px;height:20px;border-radius:50%;border:2.5px solid var(--ink);background:#fff;transition:transform .1s,background .1s}
+.pin-dots i.f{background:var(--ink);transform:scale(1.08)}
+.pin-pad{display:grid;grid-template-columns:repeat(3,62px);gap:9px;justify-content:center;margin:4px 0 0}
+.pin-key{font-family:inherit;font-size:22px;font-weight:900;width:62px;height:54px;color:var(--ink);background:#fff;
+  border:2.5px solid var(--ink);border-radius:14px;cursor:pointer;box-shadow:0 3px 0 rgba(34,43,56,.2);line-height:1}
+.pin-key:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(34,43,56,.2)}
+.pin-key.op{background:#F2F6FC;font-size:17px}
+.pin-key.ok{background:#E8F8EC;color:#1C7A3A;font-size:18px}
+.pin-msg{min-height:17px;font-size:12px;font-weight:900;color:#C84A3E;margin:8px 0 0;line-height:1.3}
+.pin-forgot{display:block;margin:10px auto 0;font-family:inherit;font-size:12.5px;font-weight:900;color:#1d5cad;
+  background:none;border:none;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:2px 4px}
+.pin-q{font-size:15.5px;font-weight:900;color:var(--ink);background:var(--yellow-l);border:2.5px solid var(--ink);
+  border-radius:12px;padding:9px 10px;margin:2px 0 8px;line-height:1.3}
+.pin-a-input{width:100%;font-family:inherit;font-size:16px;font-weight:900;color:var(--ink);text-align:center;
+  border:2.5px solid var(--ink);border-radius:12px;padding:8px 10px}
+.pin-a-input:focus{outline:3px solid rgba(250,204,21,.55);outline-offset:-1px}
+.pin-rec-btns{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+#modal-pin.shake .pin-modal{animation:pinShake .34s}
+@keyframes pinShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+
 /* ── 🌙 저녁 루틴 ───────────────────────── */
 /* 해 질 무렵 하늘: 위는 남보라, 가운데 주황 노을, 아래는 따뜻한 크림 */
 body.eve{background:linear-gradient(180deg,#2E2A55 0%,#413569 8%,#63407A 15%,#96557E 22%,#CB7480 28%,#EE9C7F 34%,#FFC79C 40%,#FFE7CB 47%,#FDF4E8 54%,#FBF3E6 100%)}
@@ -1619,6 +1648,25 @@ body.eve #p-msg{color:#B4622A}
     </div>
     <!-- 탭 5: ⚙️ 시스템 — 날씨 중계 · 백업 · 테스트/초기화 -->
     <div class="set-pane hidden" data-pane="sys">
+    <div class="set-row" style="flex-direction:column;align-items:stretch;background:#F2F6FF;border:2px solid #C7D6F0;border-radius:12px;padding:8px 10px;margin:2px 0 6px">
+      <span>🔒 설정 비밀번호 (4자리) <b style="font-size:12px;color:#1d5cad">· 보호자용</b></span>
+      <span class="set-sub" id="pin-state"></span>
+      <div class="vac-row" style="margin-top:6px">
+        <input type="text" id="pin-new" class="set-date" style="width:84px;text-align:center;letter-spacing:4px;font-weight:900" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="●●●●" aria-label="새 비밀번호 4자리">
+        <button class="set-btn sb-backup" id="btn-pin-save" type="button">등록</button>
+        <button class="set-btn sb-reset" id="btn-pin-remove" type="button">해제</button>
+      </div>
+      <div class="vac-row" style="margin-top:5px">
+        <span class="set-sub" style="flex:0 0 auto">복구 질문</span>
+        <select id="pin-q-sel" class="set-date" style="flex:1;min-width:150px" aria-label="복구 질문 선택"></select>
+      </div>
+      <input type="text" id="pin-q-custom" class="set-date hidden" style="margin-top:4px;width:100%" maxlength="60" placeholder="복구 질문을 직접 쓰세요 (예: 우리 집 처음 살던 아파트 이름은?)" autocomplete="off" spellcheck="false" aria-label="복구 질문 직접 입력">
+      <div class="vac-row" style="margin-top:5px">
+        <span class="set-sub" style="flex:0 0 auto">복구 답</span>
+        <input type="text" id="pin-a" class="set-date" style="flex:1;min-width:140px" maxlength="40" placeholder="예: 김치찌개" autocomplete="off" spellcheck="false" aria-label="복구 답">
+      </div>
+      <span class="set-sub" style="margin-top:5px">비밀번호를 잊었을 때는 입력 창 아래 <b>비밀번호를 잊으셨나요?</b>에서 이 질문에 답하면 비밀번호가 초기화되고 설정이 열려요. 답은 앞뒤 공백과 영문 대소문자를 구분하지 않고 비교해요.</span>
+    </div>
     <div class="set-row" style="flex-direction:column;align-items:stretch;background:#F7F9FC;border:2px solid #DCE4EE;border-radius:12px;padding:8px 10px;margin:2px 0 4px">
       <span>🌤️ 네이버 날씨 중계 주소 (Cloudflare Worker)</span>
       <span class="set-sub">답십리1동 네이버 날씨를 그대로 받아오는 중계 주소예요. 기본으로 서연 님 워커 주소가 들어 있고, 실패하면 자동으로 Open-Meteo·met.no로 넘어가요. 비우고 저장하면 Open-Meteo·met.no만 씁니다.</span>
@@ -1653,6 +1701,45 @@ body.eve #p-msg{color:#B4622A}
     </div>
     <div class="set-foot"><button class="set-btn sb-close" id="btn-close-settings">닫기</button></div>
     <input type="file" id="backup-file" accept="application/json,.json" class="hidden">
+  </div>
+</div>
+
+<!-- 🔒 보호자용 설정 비밀번호 입력 (v49) — 설정에 비밀번호가 등록되어 있으면 ⚙️ 설정 대신 이 창이 먼저 뜬다 -->
+<div id="modal-pin" class="overlay hidden">
+  <div class="modal pin-modal">
+    <button type="button" class="pin-x" id="btn-pin-close" title="닫기" aria-label="닫기">✕</button>
+    <div id="pin-view-entry">
+      <h3>🔒 보호자용 비밀번호</h3>
+      <div class="pin-sub">설정을 열려면 4자리 비밀번호를 입력해 주세요</div>
+      <div class="pin-dots" id="pin-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="pin-msg" id="pin-msg" role="status" aria-live="polite"></div>
+      <div class="pin-pad" id="pin-pad" role="group" aria-label="비밀번호 숫자 키패드">
+        <button type="button" class="pin-key" data-k="1">1</button>
+        <button type="button" class="pin-key" data-k="2">2</button>
+        <button type="button" class="pin-key" data-k="3">3</button>
+        <button type="button" class="pin-key" data-k="4">4</button>
+        <button type="button" class="pin-key" data-k="5">5</button>
+        <button type="button" class="pin-key" data-k="6">6</button>
+        <button type="button" class="pin-key" data-k="7">7</button>
+        <button type="button" class="pin-key" data-k="8">8</button>
+        <button type="button" class="pin-key" data-k="9">9</button>
+        <button type="button" class="pin-key op" data-k="del" aria-label="지우기">⌫</button>
+        <button type="button" class="pin-key" data-k="0">0</button>
+        <button type="button" class="pin-key ok" data-k="ok" aria-label="확인">✔</button>
+      </div>
+      <button type="button" class="pin-forgot" id="btn-pin-forgot">비밀번호를 잊으셨나요?</button>
+    </div>
+    <div id="pin-view-recover" class="hidden">
+      <h3>🔑 비밀번호 초기화</h3>
+      <div class="pin-sub">등록해 둔 복구 질문에 답하면 비밀번호가 초기화되고 설정이 열려요</div>
+      <div class="pin-q" id="pin-q-text"></div>
+      <input type="text" id="pin-a-input" class="pin-a-input" maxlength="40" placeholder="답을 적어 주세요" autocomplete="off" spellcheck="false" aria-label="복구 질문 답">
+      <div class="pin-msg" id="pin-rec-msg" role="status" aria-live="polite"></div>
+      <div class="pin-rec-btns">
+        <button class="set-btn sb-backup" id="btn-pin-rec-check" type="button">확인</button>
+        <button class="set-btn sb-test" id="btn-pin-rec-back" type="button">비밀번호 입력으로 돌아가기</button>
+      </div>
+    </div>
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1961,6 +2048,11 @@ if(typeof S.settings.customAffirmationDate!=='string'||!/^\d{4}-\d{2}-\d{2}$/.te
   S.settings.customAffirmationDate=S.settings.customAffirmation?todayKey():'';
   if(S.settings.customAffirmationDate)save();
 }
+/* 🔒 v49: 설정 비밀번호(해시)·복구 질문/답 — 이 값이 없는 옛 기록은 '비밀번호 없음'으로 정리한다.
+   비밀번호는 평문 대신 pinHash()로 얻은 8자리 16진수 해시만 저장한다. */
+if(typeof S.settings.pinHash!=='string'||!/^[0-9a-f]{8}$/.test(S.settings.pinHash)){
+  delete S.settings.pinHash;delete S.settings.pinQ;delete S.settings.pinA;
+}
 /* ═══ v41: 내 파트너 포켓몬 ═══
    도감에서 잡은 포켓몬 하나를 골라 두면 루틴 화면 시계 옆에 그 포켓몬이 선다.
    잡은 적 없는 포켓몬 id가 남아 있으면(옛 기록·지워진 도감) null로 정리한다. */
@@ -2193,10 +2285,11 @@ function renderRestBits(){
   const rest=isRestDay();
   const btn=document.getElementById('btn-rest');
   if(btn){
-    btn.textContent=rest?'🎒 오늘은 등원 날':'⛱️ 오늘은 쉬는 날';
+    /* v49: 저녁 화면에서도 아침과 같이 '🏖️ 오늘은 쉬는 날 / 🎒 오늘은 등원 날' 전환 버튼을 보여 준다
+       (v48까지는 저녁에서 숨겼음). 누르면 그날 하루 즉시 전환되어 저녁 루틴도 4칸 ↔ 5칸이 바뀐다. */
+    btn.textContent=rest?'🎒 오늘은 등원 날':'🏖️ 오늘은 쉬는 날';
     btn.title=rest?'오늘을 등원 날로 바꾸기':'오늘을 쉬는 날로 바꾸기';
     btn.classList.toggle('on',rest);
-    btn.classList.toggle('hidden',eve);          /* 저녁 루틴은 쉬는 날 구분 없이 매일 */
   }
   const sc=document.getElementById('p-school');
   if(sc)sc.textContent=eve?'🌙':(rest?'🎈':'🏫');
@@ -4677,7 +4770,7 @@ function toast(msg){
   el.textContent=msg;el.classList.add('show');
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2800);
 }
-function defaultSettings(){return {wake:'06:45',depart:'08:10',bedtime:'20:10',sound:false,vacations:[],holidays:[],weatherProxy:DEFAULT_WEATHER_PROXY,proxyCustom:false,study:defaultStudy(),battleEnabled:false,centerEnabled:false,chores:defaultChores(),choreSeed43:true,customAffirmation:'',customAffirmationDate:''};}
+function defaultSettings(){return {wake:'06:45',depart:'08:10',bedtime:'20:10',sound:false,vacations:[],holidays:[],weatherProxy:DEFAULT_WEATHER_PROXY,proxyCustom:false,study:defaultStudy(),battleEnabled:false,centerEnabled:false,chores:defaultChores(),choreSeed43:true,customAffirmation:'',customAffirmationDate:'',pinHash:'',pinQ:'',pinA:''};}
 function proxyUrl(v){                                  /* 설정값 정리: 공백·끝 슬래시 제거, http(s)만 허용 */
   let s=String(v==null?'':v).trim().replace(/\s+/g,'').replace(/\/+$/,'');
   if(!s)return '';
@@ -4805,6 +4898,12 @@ function parseBackup(raw){
   settings.customAffirmationDate=(typeof rs.customAffirmationDate==='string'&&DATE_RE.test(rs.customAffirmationDate))
     ?rs.customAffirmationDate:(settings.customAffirmation?todayKey():'');
   if(!settings.customAffirmation)settings.customAffirmationDate='';
+  /* 🔒 v49: 설정 비밀번호(해시)·복구 질문/답 — 옛 백업엔 없으므로 비밀번호 없음으로 복원된다.
+     해시 형식이 맞는 백업만 받고, 질문/답은 함께 와야 의미가 있어 해시가 없으면 둘 다 비운다. */
+  settings.pinHash=(typeof rs.pinHash==='string'&&/^[0-9a-f]{8}$/.test(rs.pinHash))?rs.pinHash:'';
+  settings.pinQ=(typeof rs.pinQ==='string')?rs.pinQ.trim().slice(0,60):'';
+  settings.pinA=(typeof rs.pinA==='string')?rs.pinA.trim().slice(0,40):'';
+  if(!settings.pinHash){settings.pinQ='';settings.pinA='';}
   /* 요일별 공부 목록 (0=일 … 6=토) — 옛 백업에 없으면 기본값 */
   const st=(rs.study&&typeof rs.study==='object'&&!Array.isArray(rs.study))?rs.study:{};
   settings.study={};
@@ -4873,6 +4972,7 @@ function applyBackup(r){
   renderProgress();renderTasks();renderExp();renderPoke();updateSoundBtn();renderTimer();renderRestSettings();tickWake();applyBallLock();applyCenterVisible();
   renderCandyBadge();renderCenter();buildChoreRows();          /* 🏥 포켓몬 센터(사탕·집안일·레벨)도 바로 맞춘다 */
   renderAffirm();                                                /* ★ 오늘의 마음 씨앗도 복원한 설정대로 */
+  renderPinSetting();                                            /* 🔒 v49: 설정 비밀번호 상태 칸도 복원한 대로 */
   renderPartner(true);                                           /* 💖 내 파트너도 복원한 내용대로 */
   const sm=document.getElementById('modal-settings');            /* 설정을 열어 둔 채 복원해도 칸이 바로 맞춰지게 */
   if(sm&&!sm.classList.contains('hidden')){renderSettingsMissedTasks();buildStudyRows();syncAffirmSetting();}
@@ -5458,7 +5558,7 @@ document.getElementById('btn-bonus-eve').addEventListener('click',grantEveBonus)
 document.getElementById('btn-bonus-mor').addEventListener('click',grantMorBonus);
 
 const setModal=document.getElementById('modal-settings');
-document.getElementById('btn-set').addEventListener('click',()=>{
+function openSettingsNow(){
   document.getElementById('set-wake').value=S.settings.wake;
   document.getElementById('set-depart').value=S.settings.depart;
   const bt=document.getElementById('set-bedtime');
@@ -5475,10 +5575,16 @@ document.getElementById('btn-set').addEventListener('click',()=>{
   buildStudyRows();
   buildChoreRows();
   syncAffirmSetting();          /* ★ 오늘의 마음 씨앗 칸을 지금 설정에 맞춰 둔다 */
+  renderPinSetting();           /* 🔒 v49: 설정 비밀번호 상태 칸도 열 때마다 맞춘다 */
   switchSetTab('time');
   setModal.classList.remove('hidden');
   const body=document.querySelector('#modal-settings .set-body');
   if(body)body.scrollTop=0;
+}
+document.getElementById('btn-set').addEventListener('click',()=>{
+  /* 🔒 v49: 비밀번호가 등록되어 있으면 설정 창 대신 4자리 PIN 입력 창이 먼저 뜬다 */
+  if(settingsPinSet()){openPinModal();return;}
+  openSettingsNow();
 });
 
 /* ── ⚙️ 설정 안쪽 탭 ── */
@@ -5493,6 +5599,149 @@ function switchSetTab(name){
   if(body)body.scrollTop=0;
 }
 document.querySelectorAll('#modal-settings .set-tab').forEach(b=>b.addEventListener('click',()=>switchSetTab(b.dataset.tab)));
+
+/* ── 🔒 설정 비밀번호 (v49): 4자리 PIN · 복구 질문/답 ─────
+   · 비밀번호는 평문 대신 pinHash()(FNV-1a+salt)의 8자리 16진수만 localStorage에 저장한다.
+   · 등록할 때 복구 질문(선택/직접 입력)과 복구 답을 함께 받는다 — 잊었을 때 이 답으로 초기화한다.
+   · 답 비교는 trim() + 여러 공백 하나로 + 영문 대소문자 무시(normAnswer()). */
+const PIN_Q_PRESETS=[
+  '내가 좋아하는 음식은?',
+  '어릴 때 살던 동네 이름은?',
+  '내가 다녔던 초등학교 이름은?',
+  '우리 가족이 자주 가는 산이나 바다는?',
+  '내가 제일 좋아하는 계절은?'
+];
+function pinHash(pin){
+  let h=0x811c9dc5; const s='mdash49·'+String(pin);
+  for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
+  return ('0000000'+h.toString(16)).slice(-8);
+}
+function settingsPinSet(){return typeof S.settings.pinHash==='string'&&/^[0-9a-f]{8}$/.test(S.settings.pinHash);}
+function normAnswer(s){return String(s==null?'':s).trim().replace(/\s+/g,' ').toLowerCase();}
+let pinBuf='';
+const pinModal=document.getElementById('modal-pin');
+function setMsg(id,m){const el=document.getElementById(id);if(el)el.textContent=m||'';}
+function updatePinDots(){
+  document.querySelectorAll('#pin-dots i').forEach((d,i)=>d.classList.toggle('f',i<pinBuf.length));
+}
+function showPinView(v){
+  document.getElementById('pin-view-entry').classList.toggle('hidden',v!=='entry');
+  document.getElementById('pin-view-recover').classList.toggle('hidden',v!=='recover');
+}
+function openPinModal(){
+  pinBuf='';updatePinDots();setMsg('pin-msg','');
+  showPinView('entry');
+  pinModal.classList.remove('hidden');
+}
+function closePinModal(){
+  pinModal.classList.add('hidden');pinModal.classList.remove('shake');
+  pinBuf='';updatePinDots();setMsg('pin-msg','');setMsg('pin-rec-msg','');
+  showPinView('entry');
+}
+function shakePin(){
+  pinModal.classList.remove('shake');
+  void pinModal.offsetWidth;
+  pinModal.classList.add('shake');
+}
+function submitPin(){
+  if(pinBuf.length<4)return;
+  if(pinHash(pinBuf)===S.settings.pinHash){
+    closePinModal();
+    openSettingsNow();
+  }else{
+    pinBuf='';updatePinDots();
+    setMsg('pin-msg','비밀번호가 틀렸어요. 다시 입력해 주세요');
+    shakePin();
+  }
+}
+document.querySelectorAll('#pin-pad .pin-key').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.k;
+  if(k==='del'){pinBuf=pinBuf.slice(0,-1);updatePinDots();setMsg('pin-msg','');return;}
+  if(k==='ok'){submitPin();return;}
+  if(pinBuf.length>=4)return;
+  pinBuf+=k;updatePinDots();setMsg('pin-msg','');
+  if(pinBuf.length===4)setTimeout(submitPin,140);   /* 4째 자리가 채워진 게 보이게 잠깐 뒤 자동 확인 */
+}));
+document.getElementById('btn-pin-forgot').addEventListener('click',()=>{
+  if(!settingsPinSet()){closePinModal();openSettingsNow();return;}
+  if(!S.settings.pinQ){setMsg('pin-msg','복구 질문이 등록되어 있지 않아요');return;}
+  document.getElementById('pin-q-text').textContent=S.settings.pinQ;
+  const i=document.getElementById('pin-a-input');
+  i.value='';setMsg('pin-rec-msg','');
+  showPinView('recover');
+  setTimeout(()=>{try{i.focus();}catch(e){}},50);
+});
+function checkRecoveryAnswer(){
+  const v=normAnswer(document.getElementById('pin-a-input').value);
+  if(!v){setMsg('pin-rec-msg','답을 적어 주세요');return;}
+  if(settingsPinSet()&&v===normAnswer(S.settings.pinA)){
+    delete S.settings.pinHash;delete S.settings.pinQ;delete S.settings.pinA;save();
+    renderPinSetting();
+    closePinModal();
+    openSettingsNow();
+    toast('비밀번호를 초기화했어요 🔓 설정에서 새 비밀번호를 정할 수 있어요');
+  }else{
+    setMsg('pin-rec-msg','답이 달라요. 다시 생각해서 적어 주세요');
+    const i=document.getElementById('pin-a-input');
+    i.value='';try{i.focus();}catch(e){}
+  }
+}
+document.getElementById('btn-pin-rec-check').addEventListener('click',checkRecoveryAnswer);
+document.getElementById('pin-a-input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();checkRecoveryAnswer();}});
+document.getElementById('btn-pin-rec-back').addEventListener('click',()=>{
+  pinBuf='';updatePinDots();setMsg('pin-msg','');setMsg('pin-rec-msg','');
+  showPinView('entry');
+});
+document.getElementById('btn-pin-close').addEventListener('click',closePinModal);
+pinModal.addEventListener('click',e=>{if(e.target===pinModal)closePinModal();});
+
+/* ⚙️ 설정 → 🔒 설정 비밀번호 칸 (등록 · 변경 · 해제) */
+function renderPinSetting(){
+  const st=document.getElementById('pin-state');
+  const has=settingsPinSet();
+  if(st){
+    st.innerHTML=has
+      ?`비밀번호가 <b>설정</b>되어 있어요 — ⚙️ 설정 버튼을 누르면 4자리 비밀번호를 먼저 물어봐요.${S.settings.pinQ?`<br>복구 질문 · <b>${escHtml(S.settings.pinQ)}</b>`:''}`
+      :'비밀번호가 없어서 ⚙️ 설정 버튼을 누르면 바로 열려요. 아래에서 <b>숫자 4자리 · 복구 질문 · 복구 답</b>을 정하고 등록하면, 다음부터는 비밀번호를 입력해야 설정이 열려요.';
+  }
+  const sv=document.getElementById('btn-pin-save');
+  if(sv)sv.textContent=has?'변경':'등록';
+  const rm=document.getElementById('btn-pin-remove');
+  if(rm)rm.classList.toggle('hidden',!has);
+  const sel=document.getElementById('pin-q-sel');
+  if(sel&&!sel.options.length){
+    PIN_Q_PRESETS.forEach(q=>{const o=document.createElement('option');o.textContent=q;sel.appendChild(o);});
+    const o=document.createElement('option');o.value='__custom__';o.textContent='✏️ 직접 쓰기';sel.appendChild(o);
+  }
+  const ci=document.getElementById('pin-q-custom');
+  if(ci)ci.classList.toggle('hidden',!sel||sel.value!=='__custom__');
+}
+const pinNewEl=document.getElementById('pin-new');
+if(pinNewEl)pinNewEl.addEventListener('input',()=>{pinNewEl.value=pinNewEl.value.replace(/\D/g,'').slice(0,4);});
+document.getElementById('pin-q-sel').addEventListener('change',renderPinSetting);
+document.getElementById('btn-pin-save').addEventListener('click',()=>{
+  const pin=(pinNewEl&&pinNewEl.value.trim())||'';
+  if(!/^\d{4}$/.test(pin)){alert('비밀번호는 숫자 4자리로 적어 주세요.');if(pinNewEl)pinNewEl.focus();return;}
+  const sel=document.getElementById('pin-q-sel');
+  const q=(sel.value==='__custom__')?document.getElementById('pin-q-custom').value.trim():sel.value;
+  if(!q){alert('복구 질문을 골라 주세요.');return;}
+  const aEl=document.getElementById('pin-a');
+  if(!aEl.value.trim()){alert('복구 답을 적어 주세요 — 비밀번호를 잊었을 때 이 답으로 초기화해요.');aEl.focus();return;}
+  S.settings.pinHash=pinHash(pin);
+  S.settings.pinQ=q.slice(0,60);
+  S.settings.pinA=aEl.value.trim().slice(0,40);
+  save();
+  pinNewEl.value='';aEl.value='';
+  renderPinSetting();
+  toast('설정 비밀번호를 저장했어요 🔒 다음부터는 4자리 비밀번호를 물어봐요');
+});
+document.getElementById('btn-pin-remove').addEventListener('click',()=>{
+  if(!settingsPinSet())return;
+  if(!confirm('설정 비밀번호를 해제할까요? 해제하면 ⚙️ 설정 버튼을 누르면 바로 열려요.'))return;
+  delete S.settings.pinHash;delete S.settings.pinQ;delete S.settings.pinA;save();
+  renderPinSetting();
+  toast('설정 비밀번호를 해제했어요 🔓');
+});
 
 /* ── 📚 요일별 공부 목록 편집 (월→일 순서, 요일마다 독립된 칸) ── */
 const STUDY_DAY_LABELS=[['월',1],['화',2],['수',3],['목',4],['금',5],['토',6],['일',0]];
@@ -5772,7 +6021,9 @@ document.getElementById('btn-rest').addEventListener('click',()=>{
   else{delete d.tasks.milk;delete d.inTime.milk;}
   refreshRest();
   renderRestSettings();
-  toast(isRestDay()?'오늘은 유치원에 안 가요! 5가지 루틴을 여유롭게 해 봐요 🎈':'오늘은 등원 날! 8시 10분 출발이에요 🎒');
+  toast(isRestDay()
+    ?(isEveMode()?'오늘은 쉬는 날! 저녁 루틴도 여유롭게 해 봐요 🎈':'오늘은 유치원에 안 가요! 5가지 루틴을 여유롭게 해 봐요 🎈')
+    :'오늘은 등원 날! 8시 10분 출발이에요 🎒');
 });
 document.getElementById('vac-add').addEventListener('click',()=>{
   const sEl=document.getElementById('vac-s'),eEl=document.getElementById('vac-e');
