@@ -356,13 +356,11 @@ body.eve4 #weather-card{width:calc((100% - 27px)/4*2 + 9px)}
 .task.locked .t-time,.task.locked .t-time.ended{color:#7C8593;animation:none}
 .task.locked .t-btns button{background:#DCE0E6;color:#7C8593;border-color:#98A1AE;box-shadow:none}
 .task .lock-badge{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%) rotate(-6deg);
-  display:none;flex-direction:column;align-items:center;gap:1px;z-index:5;pointer-events:none}
+  display:none;justify-content:center;align-items:center;z-index:5;pointer-events:none}   /* v52: '보호자에게 말해요' 줄을 빼고 ⏰ 시간 끝 한 줄만 */
 .task .lock-badge b{background:#5A6472;color:#fff;border:var(--bw) solid var(--ink);border-radius:99px;
-  font-weight:900;font-size:15px;padding:3px 12px;line-height:1.25;white-space:nowrap;box-shadow:0 4px 0 rgba(34,43,56,.22)}
-.task .lock-badge i{font-style:normal;font-weight:900;font-size:10.5px;color:#3C4552;background:#fff;
-  border:2px solid var(--ink);border-radius:99px;padding:0 6px;line-height:1.5;white-space:nowrap;box-shadow:0 2px 0 rgba(34,43,56,.16)}
+  font-weight:900;font-size:16px;padding:4px 14px;line-height:1.2;white-space:nowrap;box-shadow:0 4px 0 rgba(34,43,56,.22)}
 .task.locked .lock-badge{display:flex}
-@media (max-width:1120px){ .task .lock-badge b{font-size:13.5px;padding:2px 9px} .task .lock-badge i{font-size:9.5px} }
+@media (max-width:1120px){ .task .lock-badge b{font-size:14.5px;padding:3px 11px} }
 /* 쉬는 날 */
 
 /* 밥 먹기 타이머 */
@@ -2510,7 +2508,7 @@ function buildTasks(){
       ${t.k==='eve_eat'?'<div class="eve-bonus" id="bonus-eve_eat">⚡ 20분 이내 +10 보너스</div>':''}
       ${morEatBonus?'<div class="eve-bonus" id="bonus-eat">⚡ 20분 이내 +10 보너스</div>':''}
       <div class="check">✔</div><div class="done-badge">완료!</div>
-      <div class="lock-badge"><b>⏰ 시간 끝</b><i>보호자에게 말해요</i></div>`;
+      <div class="lock-badge"><b>⏰ 시간 끝</b></div>`;
     el.innerHTML=inner;
     el.addEventListener('click',()=>toggleTask(t.k));
     main.appendChild(el);
