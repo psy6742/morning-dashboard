@@ -343,6 +343,26 @@ body.eve4 #weather-card{width:calc((100% - 27px)/4*2 + 9px)}
 .task.done .check,.task.done .done-badge{display:flex}
 .task.done .task-img{opacity:.45}
 .task.done .active-bubble,.task.done .poke-mini{display:none}
+/* ── v51: ⏰ 제한 시간 종료 잠금 ──
+   세부 타이머(밥 먹기·샤워)를 0초까지 완료하지 못한 카드는 흐리게 음영 처리하고
+   가운데에 '⏰ 시간 끝' 배지를 붙인다. 카드·타이머 버튼을 눌러도 완료되지 않는다. */
+.task.locked{background:#EEF0F3;border-color:#8E97A4;box-shadow:0 5px 0 rgba(34,43,56,.10);cursor:not-allowed}
+.task.locked::after{content:"";position:absolute;inset:0;background:rgba(52,62,78,.13);pointer-events:none;z-index:2}
+.task.locked .task-img{opacity:.30;filter:grayscale(1) contrast(.92)}
+.task.locked .num{background:#E2E6EB;border-color:#8E97A4;color:#79828F;box-shadow:none}
+.task.locked .t-label{color:#6F7885}
+.task.locked .poke-mini,.task.locked .active-bubble{display:none}
+.task.locked .timer{background:#E3E7EC;border-color:#98A1AE;box-shadow:none}
+.task.locked .t-time,.task.locked .t-time.ended{color:#7C8593;animation:none}
+.task.locked .t-btns button{background:#DCE0E6;color:#7C8593;border-color:#98A1AE;box-shadow:none}
+.task .lock-badge{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%) rotate(-6deg);
+  display:none;flex-direction:column;align-items:center;gap:1px;z-index:5;pointer-events:none}
+.task .lock-badge b{background:#5A6472;color:#fff;border:var(--bw) solid var(--ink);border-radius:99px;
+  font-weight:900;font-size:15px;padding:3px 12px;line-height:1.25;white-space:nowrap;box-shadow:0 4px 0 rgba(34,43,56,.22)}
+.task .lock-badge i{font-style:normal;font-weight:900;font-size:10.5px;color:#3C4552;background:#fff;
+  border:2px solid var(--ink);border-radius:99px;padding:0 6px;line-height:1.5;white-space:nowrap;box-shadow:0 2px 0 rgba(34,43,56,.16)}
+.task.locked .lock-badge{display:flex}
+@media (max-width:1120px){ .task .lock-badge b{font-size:13.5px;padding:2px 9px} .task .lock-badge i{font-size:9.5px} }
 /* 쉬는 날 */
 
 /* 밥 먹기 타이머 */
@@ -778,6 +798,13 @@ body.ball-locked .dex-btn .pokeball:active{transform:none}
 .missed-chip.granted{border:2.5px solid #35A45B;background:#E8F8EC;color:#1C7A3A;cursor:default;box-shadow:none}
 .missed-chip.granted b{color:#1C7A3A}
 .missed-chip.granted:active{transform:none}
+/* v51: 제한 시간이 끝나 잠긴 할 일 칩 · 보호자가 시간을 되돌리는 버튼 */
+.missed-chip.locked{border:2.5px solid #C05A22;background:#FFF1E6;color:#7A3008}
+.missed-chip.locked b{color:#C05A22}
+.missed-chip .lock-tag{font-style:normal;font-size:10.5px;font-weight:900;background:#C05A22;color:#fff;
+  border-radius:6px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.missed-chip.reset{border:2.5px solid #8E97A4;background:#F2F4F7;color:#41505F}
+.missed-chip.reset:hover{background:#E9EDF2;border-color:#6F7885}
 .missed-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px}
 .sb-grant{background:#E8F8EC;color:#1C7A3A}
 .sb-lock{background:#FFE2D6;color:#A63D12}
@@ -1564,9 +1591,10 @@ body.eve #p-msg{color:#B4622A}
     <div class="set-pane hidden" data-pane="reward">
     <div class="set-row" style="flex-direction:column;align-items:stretch;background:#F6FCF7;border:2px solid #CBEBD5;border-radius:12px;padding:8px 10px;margin:2px 0 6px">
       <span>🛡️ 깜빡한 할 일 포인트 인정 <b style="font-size:12px;color:#1C7A3A">· 보호자용</b></span>
-      <span class="set-sub">아이가 제때 끝냈는데 화면 터치를 깜빡했을 때 여기서 눌러 주세요. 누른 할 일은 완료로 바뀌고 <b>+10 EXP</b>가 돼요. 진행 바와 마감 시각은 그대로예요. <b>✅</b>는 이미 인정된 할 일이고, 잘못 인정했으면 닫은 뒤 메인 화면에서 그 카드를 한 번 더 눌러 취소할 수 있어요.</span>
+      <span class="set-sub">아이가 제때 끝냈는데 화면 터치를 깜빡했을 때 여기서 눌러 주세요. 누른 할 일은 완료로 바뀌고 <b>+10 EXP</b>가 돼요. 진행 바와 마감 시각은 그대로예요. <b>✅</b>는 이미 인정된 할 일이고, 잘못 인정했으면 닫은 뒤 메인 화면에서 그 카드를 한 번 더 눌러 취소할 수 있어요. <b>🔒 시간 종료</b>는 제한 시간이 끝나 아이가 누를 수 없게 잠긴 할 일이에요 — 여기서 누르면 보호자가 완료(+10 EXP)로 인정하거나, 아래에서 시간을 처음으로 되돌려 다시 하게 할 수 있어요.</span>
       <div class="missed-group"><div class="missed-title">🎒 아침 루틴</div><div id="missed-chips" class="missed-chips"></div></div>
       <div class="missed-group"><div class="missed-title">🌙 저녁 루틴</div><div id="missed-chips-eve" class="missed-chips"></div></div>
+      <div class="missed-group hidden" id="lock-group"><div class="missed-title">🔒 시간이 끝나 잠긴 할 일</div><div id="missed-locks" class="missed-chips"></div></div>
       <div class="missed-foot">
         <button class="set-btn sb-grant" id="btn-grant-checked" type="button">✨ 완료 표시된 일 모두 인정</button>
         <button class="set-btn sb-grant" id="btn-bonus-mor" type="button">⚡ 아침 밥 먹기 20분 보너스 +10</button>
@@ -2481,7 +2509,8 @@ function buildTasks(){
       ${t.k==='study'?'<div class="study-list" id="study-list"></div>':''}
       ${t.k==='eve_eat'?'<div class="eve-bonus" id="bonus-eve_eat">⚡ 20분 이내 +10 보너스</div>':''}
       ${morEatBonus?'<div class="eve-bonus" id="bonus-eat">⚡ 20분 이내 +10 보너스</div>':''}
-      <div class="check">✔</div><div class="done-badge">완료!</div>`;
+      <div class="check">✔</div><div class="done-badge">완료!</div>
+      <div class="lock-badge"><b>⏰ 시간 끝</b><i>보호자에게 말해요</i></div>`;
     el.innerHTML=inner;
     el.addEventListener('click',()=>toggleTask(t.k));
     main.appendChild(el);
@@ -2517,6 +2546,7 @@ function recalcExp(d){
 function toggleTask(k){
   const list=dayTasks();
   if(!list.some(t=>t.k===k))return;
+  if(timerLocked(k)){lockToast(k);return;}      /* v51: 시간이 끝나 잠긴 카드는 완료할 수 없다 */
   const d=day(todayKey());
   const st=curState();
   const wasAllDone=list.every(t=>!!st.tasks[t.k]);      /* v39: 이 터치 전에 이미 다 끝나 있었는지 */
@@ -2550,8 +2580,10 @@ function renderTasks(){
     const el=document.getElementById(`task-${i+1}`);
     if(!el)return;
     const done=!!st.tasks[t.k];
+    const locked=!done&&timerLocked(t.k);       /* v51: 제한 시간이 끝나 잠긴 카드 */
     el.classList.toggle('done',done);
-    const act=!done&&!taken;
+    el.classList.toggle('locked',locked);
+    const act=!done&&!locked&&!taken;           /* 잠긴 카드는 '같이 하자!' 순서에서도 건너뛴다 */
     if(act)taken=true;
     el.classList.toggle('active',act);
   });
@@ -2573,6 +2605,41 @@ function timerOf(k){
   return day(todayKey()).timer;
 }
 function liveLeft(t){let l=t.left;if(t.running&&t.since)l-=(Date.now()-t.since)/1000;return Math.max(0,l);}
+/* ── v51: 세부 타이머 '제한 시간 종료 잠금' ─────────────────────────
+   타이머가 있는 할 일(아침·저녁 밥 먹기, 저녁 샤워)을 제한 시간이 0초가 될 때까지
+   완료하지 못하면 잠긴다. 잠긴 카드는 흐린 음영 + '⏰ 시간 끝' 배지가 붙고,
+   카드를 눌러도 완료되지 않으며 ▶ 시작·⟳ 초기화도 잠근다(초기화로 잠금을 풀고 완료하는 편법 차단).
+   보호자가 ⚙️ 설정 → ✨ 포인트·씨앗에서 완료로 인정하거나 '↺ 시간 초기화'를 누를 때만 풀린다.
+   잠금은 따로 저장하지 않고 '시작한 적 있는 타이머(ran)가 0초까지 흘렀고(ended/left<=0)
+   아직 완료되지 않았다'로 판단한다 — 새로고침·백업 복원 뒤에도 그대로 이어진다. */
+const TIMER_TASKS_AM=['eat'];
+function isTimerKey(k){return TIMER_TASKS_AM.indexOf(k)>=0||TIMER_TASKS_EVE.indexOf(k)>=0;}
+function timerLocked(k){
+  if(!isTimerKey(k))return false;
+  if(stateFor(k).tasks[k])return false;        /* 완료·인정된 항목은 잠금이 아니다 */
+  const t=timerOf(k);
+  return !!(t&&t.ran&&(t.ended===true||t.left<=0));
+}
+/* 잠금을 풀고 타이머를 처음(제한 시간)으로 되돌린다 — 보호자용 */
+function unlockTimer(k){
+  const t=timerOf(k);if(!t)return false;
+  t.left=timerTotalOf(k);t.running=false;t.since=null;t.ended=false;t.cue11=false;t.ran=false;
+  if(k==='eve_shower')showerYtStop();
+  else if(k==='eat'||k==='eve_eat'){buzzOk=false;stopBuzz();}
+  renderTimerKey(k);
+  return true;
+}
+function lockToast(k){
+  const def=timerDefOf(k);
+  toast(`⏰ ${josa(def?def.label:'이 할 일','은','는')} 시간이 끝나서 완료할 수 없어요 · 보호자 설정에서 완료해 주세요`);
+}
+/* 0초가 된 그 순간 카드의 흐린 잠금 표시를 바로 바꾼다 */
+function lockAfterExpiry(k){
+  if(!isTimerKey(k))return;
+  renderTasks();
+  const sm=document.getElementById('modal-settings');
+  if(sm&&!sm.classList.contains('hidden'))renderSettingsMissedTasks();
+}
 function renderTimerKey(k){
   const el=document.getElementById('tm-'+k);
   if(!el)return;
@@ -2640,6 +2707,7 @@ function pauseTimerForTask(k){
   return stopped;
 }
 function timerAct(k,act){
+  if(timerLocked(k)){lockToast(k);return;}      /* v51: 시간 종료 잠금 — 시작·초기화·끝 모두 잠김 */
   const t=timerOf(k),total=timerTotalOf(k);
   if(act==='start'){
     if(t.left<=0){t.left=total;t.ended=false;t.cue11=false;t.ran=false;}
@@ -2686,6 +2754,7 @@ function tickOneTimer(k){
       if(buzzOk||yttPlayed||(yttWantPlay&&yttStarted()))buzzOk=true;
       else{stopBuzz();playBeep();}                     /* 유튜브 버저가 울리지 못한 환경에서만 00:00 효과음 */
     }
+    lockAfterExpiry(k);     /* v51: 완료하지 못한 채 0초 → 카드를 흐리게 잠근다 */
     return;
   }
   t.left=left;t.since=Date.now();
@@ -5492,15 +5561,19 @@ document.getElementById('backup-file').addEventListener('change',e=>{
 function missedChip(t,st,isEve){
   const granted=!!(st.tasks[t.k]&&st.inTime[t.k]);
   const checked=!!st.tasks[t.k];
+  const locked=!checked&&timerLocked(t.k);            /* v51: 제한 시간이 끝나 잠긴 항목 */
   /* 아침 밥 먹기 보너스는 쉬는 날(30분 타이머)에만 있다 */
   const canBonus=isEve?(t.k==='eve_eat'):(t.k==='eat'&&isRestDay());
   const bonus=!!(canBonus&&st.bonus&&st.bonus[t.k]&&granted);
-  const exp=granted?(bonus?EXP_PER_TASK*2:EXP_PER_TASK):0;
-  const cls=granted?'missed-chip granted':(checked?'missed-chip late':'missed-chip');
-  const mark=granted?'✅':(checked?'⏰':'○');
-  const tip=granted?('이미 인정했어요'+(bonus?' (20분 보너스 포함)':'')):(checked?`${isEve?'취침':'출발'} 시각이 지나 0 EXP로 체크돼 있어요. 누르면 +10 EXP로 인정해요.`
-    :'아직 체크하지 않았어요. 누르면 완료로 인정하고 +10 EXP를 줘요.');
-  return `<button type="button" class="${cls}" data-missed="${t.k}" title="${tip}"${granted?' data-granted="1"':''}>${mark} ${t.label}<b>${exp?'+'+exp:'+0'}</b></button>`;
+  const exp=granted?(bonus?EXP_PER_TASK*2:EXP_PER_TASK):(locked?EXP_PER_TASK:0);
+  const cls=granted?'missed-chip granted':(checked?'missed-chip late':(locked?'missed-chip locked':'missed-chip'));
+  const mark=granted?'✅':(checked?'⏰':(locked?'🔒':'○'));
+  const tag=locked?' <em class="lock-tag">시간 종료</em>':'';
+  const tip=granted?('이미 인정했어요'+(bonus?' (20분 보너스 포함)':''))
+    :locked?'제한 시간이 끝날 때까지 완료하지 못해 잠겨 있어요. 누르면 보호자가 완료로 인정하고 +10 EXP를 줘요.'
+    :checked?`${isEve?'취침':'출발'} 시각이 지나 0 EXP로 체크돼 있어요. 누르면 +10 EXP로 인정해요.`
+    :'아직 체크하지 않았어요. 누르면 완료로 인정하고 +10 EXP를 줘요.';
+  return `<button type="button" class="${cls}" data-missed="${t.k}" title="${tip}"${granted?' data-granted="1"':''}>${mark} ${t.label}${tag}<b>${exp?'+'+exp:'+0'}</b></button>`;
 }
 function renderSettingsMissedTasks(){
   const d=day(todayKey()), ev=eveState(todayKey());
@@ -5510,6 +5583,15 @@ function renderSettingsMissedTasks(){
   if(eBox)eBox.innerHTML=eList.map(t=>missedChip(t,ev,true)).join('');
   document.querySelectorAll('#missed-chips button[data-missed],#missed-chips-eve button[data-missed]')
     .forEach(b=>b.addEventListener('click',()=>grantMissedTask(b.dataset.missed)));
+  /* v51: 시간 종료로 잠긴 타이머 항목 — 보호자가 시간을 처음으로 되돌려 아이가 다시 하게 할 수 있다 */
+  const lBox=document.getElementById('missed-locks'), lGroup=document.getElementById('lock-group');
+  if(lBox){
+    const locks=mList.concat(eList).filter(t=>timerLocked(t.k));
+    lBox.innerHTML=locks.map(t=>
+      `<button type="button" class="missed-chip reset" data-unlock="${t.k}" title="제한 시간을 처음으로 되돌려 아이가 다시 할 수 있게 해요 (EXP는 주지 않아요)">↺ ${t.label} 시간 초기화</button>`).join('');
+    lBox.querySelectorAll('button[data-unlock]').forEach(b=>b.addEventListener('click',()=>resetLockedTimer(b.dataset.unlock)));
+    if(lGroup)lGroup.classList.toggle('hidden',!locks.length);
+  }
   const pending=mList.filter(t=>d.tasks[t.k]&&!d.inTime[t.k]).length+
                 eList.filter(t=>ev.tasks[t.k]&&!ev.inTime[t.k]).length;
   const btn=document.getElementById('btn-grant-checked');
@@ -5552,8 +5634,10 @@ function grantMissedTask(k){
   const t=list.find(x=>x.k===k);
   if(!t)return;
   if(st.tasks[k]&&st.inTime[k]){toast(`이미 인정했어요 · ${t.label}`);return;}   /* 이미 인정된 할 일은 그대로 */
+  const wasLocked=timerLocked(k);      /* v51: 시간이 끝나 잠긴 항목도 보호자가 누르면 완료 +10 EXP */
   st.tasks[k]=true;st.inTime[k]=true;
   pauseTimerForTask(k);            /* 인정받은 할 일의 타이머·음원도 같이 멈춤 */
+  if(wasLocked)unlockTimer(k);     /* 잠금도 같이 풀어 메인 화면이 정상 완료 카드로 보이게 */
   const d=day(todayKey());recalcExp(d);save();
   renderTasks();renderExp();renderProgress();renderSettingsMissedTasks();
   tickWake();                       /* 저녁: 밥 먹기·책을 인정하면 화면 유지 조건이 바뀜 */
@@ -5597,6 +5681,14 @@ function grantMorBonus(){
 document.getElementById('btn-grant-checked').addEventListener('click',grantAllMissedChecked);
 document.getElementById('btn-bonus-eve').addEventListener('click',grantEveBonus);
 document.getElementById('btn-bonus-mor').addEventListener('click',grantMorBonus);
+/* v51: 보호자가 시간 종료 잠금만 풀고 아이에게 다시 하게 한다 (완료·EXP 없음) */
+function resetLockedTimer(k){
+  if(!timerLocked(k)){renderSettingsMissedTasks();return;}
+  const def=timerDefOf(k)||{label:k};
+  unlockTimer(k);save();
+  renderTasks();renderSettingsMissedTasks();
+  toast(`↺ ${def.label} 시간을 처음으로 되돌렸어요`);
+}
 
 const setModal=document.getElementById('modal-settings');
 function openSettingsNow(){
