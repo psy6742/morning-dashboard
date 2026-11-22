@@ -2817,6 +2817,10 @@ let AC=null,soundUnlocked=false;
    기존 효과음 + "가랏, 피카츄!" 음성으로 폴백합니다. */
 const YT_VIDEO_ID='Xm_lnAIclY0';
 let YTP=null,ytReady=false,ytFailed=false,ytPrimed=false,ytWantPlay=false,ytPlaying=false,ytFbTimer=null;
+/* v54: ytPriming = primeYouTube()가 지금 시도 중(중복 진입 방지) · ytPrimed = 실제 PLAYING(1)까지 확인해 확정 */
+let ytPriming=false,ytPrimeTimer=null,ytStartTimer=null;
+function ytClearPrime(){if(ytPrimeTimer){clearTimeout(ytPrimeTimer);ytPrimeTimer=null;}}
+function ytClearStartDelay(){if(ytStartTimer){clearTimeout(ytStartTimer);ytStartTimer=null;}}
 function ytClearFb(){if(ytFbTimer){clearTimeout(ytFbTimer);ytFbTimer=null;}}
 function ytState(){try{return YTP?YTP.getPlayerState():-1;}catch(e){return -1;}}
 function ytStarted(){const s=ytState();return s===1||s===3;}   /* 1=PLAYING, 3=BUFFERING */
@@ -2862,14 +2866,17 @@ function ytCreate(){
             /* 2=PAUSED: iPadOS 오디오 세션·버퍼링 때문에 저절로 멈추는 경우가 많다.
                바로 끝내지 않고 2번까지 playVideo로 되살려 본 뒤, 그것도 안 되면 터치 배너로 넘긴다. */
             ytPlaying=false;
-            if(ytPauseRetry<2){
-              ytPauseRetry++;
+            /* v54: 재시도 3회(0.25·0.7·1.4초). 매번 무음 영상(미디어 세션)을 다시 내려 두고 재생 */
+            const PAUSE_RETRY_MS=[250,700,1400];
+            if(ytPauseRetry<PAUSE_RETRY_MS.length){
+              const wait=PAUSE_RETRY_MS[ytPauseRetry++];
               if(ytPauseTimer)clearTimeout(ytPauseTimer);
               ytPauseTimer=setTimeout(()=>{
                 ytPauseTimer=null;
                 if(!ytWantPlay)return;
+                holdWakeForYt();      /* v54: 재시도 사이에 무음 영상이 되살아나 세션을 잡지 않게 */
                 try{YTP.playVideo();}catch(e){}
-              },ytPauseRetry===1?300:900);
+              },wait);
             }else{
               ytEnded();
               showSongPrompt('🎵 출발 노래 재생하기');   /* 터치 한 번으로 바로 다시 재생 */
@@ -2889,39 +2896,70 @@ function ytCreate(){
   ytBattleCreate();                  /* 배틀 BGM 플레이어도 함께 준비 */
 }
 /* 사용자 제스처(소리 켜기·화면 클릭) 때 플레이어를 미리 깨워 두기
-   → 모바일·태블릿 Chrome에서도 출발 1분 전(기본 08:09)에 자동재생이 막히지 않음 */
+   → 모바일·태블릿 Chrome에서도 출발 1분 전(기본 08:09)에 자동재생이 막히지 않음
+   v54: 예전에는 playVideo()를 부르고 320ms 뒤 무조건 ytPrimed=true로 확정했다. 그래서
+   네트워크가 느려 320ms 안에 PLAYING(1)이 되지 못하면 확정만 되고 실제로는 '제스처로
+   재생 허용'이 안 된 상태로 남아, 08:09에 자동재생이 막혀 '재생하기' 버튼이 떴다.
+   이제는 실제 PLAYING(1)을 본 뒤에만 확정하고, 2초 안에 못 보면 풀어서 다음 터치에 다시 시도한다. */
+const YT_PRIME_WAIT_MS=2000, YT_PRIME_STEP_MS=120;
 function primeYouTube(){
-  if(!ytReady||ytFailed||ytPrimed||!YTP)return;
+  if(!ytReady||ytFailed||ytPrimed||ytPriming||!YTP)return;
   if(ytWantPlay)return;
   /* 제스처 없이 부른 경우(페이지 로드 직후)는 나중 제스처로 미룸 */
   const ua=navigator.userActivation;
   if(ua&&ua.isActive===false)return;
-  ytPrimed=true;
-  try{
-    YTP.mute();YTP.setVolume(0);YTP.playVideo();
-    setTimeout(()=>{
-      try{
-        if(!ytWantPlay){YTP.pauseVideo();YTP.seekTo(0,true);}
-        /* 멈춘 뒤에 다음 tick에서 소리만 되돌린다 — pause 직후 unMute는 자동재생 정책을 다시 걷을 수 있음 */
-        setTimeout(()=>{
-          try{if(!ytWantPlay){YTP.unMute();YTP.setVolume(100);}}
-          catch(e){}
-        },120);
-      }catch(e){}
-    },320);
-  }catch(e){ytPrimed=false;}
+  ytPriming=true;
+  let done=false;
+  const finish=ok=>{
+    if(done)return;
+    done=true;ytClearPrime();ytPriming=false;
+    if(ok)ytPrimed=true;
+  };
+  /* 멈춘 뒤에 다음 tick에서 소리만 되돌린다 — pause 직후 unMute는 자동재생 정책을 다시 걷을 수 있음 */
+  const restore=()=>setTimeout(()=>{try{if(!ytWantPlay){YTP.unMute();YTP.setVolume(100);}}catch(e){}},120);
+  try{YTP.mute();YTP.setVolume(0);YTP.playVideo();}
+  catch(e){finish(false);return;}
+  let waited=0;
+  const poll=()=>{
+    ytPrimeTimer=null;
+    if(done)return;
+    if(ytWantPlay){finish(false);return;}   /* 다른 쪽(출발 노래·미리 듣기)이 먼저 재생 시작 */
+    if(ytState()===1){                      /* 실제로 PLAYING — 그때 멈추고 확정 */
+      try{YTP.pauseVideo();YTP.seekTo(0,true);}catch(e){}
+      restore();
+      finish(true);return;
+    }
+    waited+=YT_PRIME_STEP_MS;
+    if(waited>=YT_PRIME_WAIT_MS){
+      /* 2초 안에 PLAYING을 못 봤다 → 확정하지 않는다(다음 제스처에 다시 시도) */
+      try{if(!ytWantPlay)YTP.pauseVideo();}catch(e){}
+      restore();
+      finish(false);return;
+    }
+    ytPrimeTimer=setTimeout(poll,YT_PRIME_STEP_MS);
+  };
+  ytPrimeTimer=setTimeout(poll,YT_PRIME_STEP_MS);
 }
 function startSong(){
   if(!ytReady||ytFailed||!YTP)return false;
   try{
-    ytClearFb();ytClearPauseRetry();ytWantPlay=true;
-    holdWakeForYt();        /* 무음 영상과 유튜브 소리가 동시에 미디어 세션을 잡지 않게 */
-    YTP.setVolume(100);YTP.seekTo(0,true);YTP.unMute();YTP.playVideo();
+    ytClearFb();ytClearPauseRetry();ytClearStartDelay();ytWantPlay=true;
+    /* v54: 무음 영상이 실제로 돌고 있었다면, 멈춘 바로 같은 tick에 유튜브를 재생하면
+       iPadOS가 오디오 세션을 정리하는 사이 PAUSED(2)로 멈춘다 → 아주 짧게 숨을 고른다. */
+    const pausedNow=holdWakeForYt();   /* 무음 영상과 유튜브 소리가 동시에 미디어 세션을 잡지 않게 */
+    const go=()=>{
+      ytStartTimer=null;
+      if(!ytWantPlay)return;
+      try{YTP.setVolume(100);YTP.seekTo(0,true);YTP.unMute();YTP.playVideo();}
+      catch(e){}
+    };
+    if(pausedNow)ytStartTimer=setTimeout(go,120);   /* 80~120ms 여유 */
+    else go();
     return true;
   }catch(e){ytWantPlay=false;return false;}
 }
 function stopSong(){
-  ytClearFb();ytEnded();
+  ytClearFb();ytClearStartDelay();ytEnded();
   try{if(YTP&&ytReady){YTP.pauseVideo();YTP.seekTo(0,true);}}catch(e){}
 }
 /* ── 유튜브 식사 타이머 종료음 (10초 타이머 + 버저) ─────────────────
@@ -3169,14 +3207,15 @@ function watchStart(ms){
   ytClearFb();
   ytFbTimer=setTimeout(()=>{
     ytFbTimer=null;
-    /* 1.6초는 아이패드가 버퍼링만 해도 지나 버려 노래를 죽였습니다 → 기본 3.5초까지 기다립니다 */
+    /* 1.6초는 아이패드가 버퍼링만 해도 지나 버려 노래를 죽였습니다 → 기본 3.5초로 늘렸고,
+       v54에서는 5초까지 기다립니다(iPadOS 버퍼링 지연으로 성급히 폴백·'재생하기' 배너가 뜨지 않게) */
     if(!ytStarted()){
       ytEnded();
       try{if(YTP)YTP.pauseVideo();}catch(e){}
       playChime();                                   /* 유튜브가 막혔어도 폴백은 반드시 울린다 */
       showSongPrompt('🎵 출발 노래 재생하기');      /* 터치 한 번으로 바로 재생할 수 있게 배너 */
     }
-  },ms||3500);
+  },ms||5000);
 }
 (function loadYouTubeAPI(){
   window.onYouTubeIframeAPIReady=function(){try{ytCreate();ytShowerCreate();ytBattleCreate();}catch(e){ytFailed=true;}};
@@ -3615,12 +3654,12 @@ function departSongTime(){                    /* 출발 시각 - 1분 */
 function fmtHM(d){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 function departAlarm(){
   /* 우선 유튜브 '우리는 모두 친구'. 시작하지 못했을 때만 효과음+음성 */
-  if(startSong()){watchStart(3500);return;}
+  if(startSong()){watchStart();return;}
   if(!ytFailed&&!ytReady){                       /* 아직 플레이어 준비 중이면 잠깐 기다렸다 재시도 */
     let tries=0;
     const iv=setInterval(()=>{
       tries++;
-      if(startSong()){clearInterval(iv);watchStart(3500);return;}
+      if(startSong()){clearInterval(iv);watchStart();return;}
       if(ytFailed||tries>=15){clearInterval(iv);playChime();showSongPrompt('🎵 출발 노래 재생하기');}
     },400);
     return;
@@ -3743,19 +3782,24 @@ function wakeActive(){
    무음 영상을 잠시 멈춰 두고(그 유튜브가 화면을 대신 붙잡음), 모두 멈추면 필요한 만큼 다시 켭니다. */
 function ytAudioOn(){
   /* v50: 식사 버저(yttWantPlay)를 빠뜨려 무음 영상이 계속 돌았고, iPadOS가 2~3초 만에 유튜브를 강제 일시정지시켰다 */
-  try{return !!(ytPlaying||ysWantPlay||ybWantPlay||yttWantPlay);}catch(e){return false;}
+  /* v54: ytWantPlay까지 포함 — startSong() 직후(아직 BUFFERING이라 ytPlaying=false)에 다른 이벤트가
+     syncWakeHold()를 부르면 무음 영상이 되살아나 iOS 미디어 세션이 충돌하고 노래가 PAUSED로 멈췄다. */
+  try{return !!(ytWantPlay||ytPlaying||ysWantPlay||ybWantPlay||yttWantPlay);}catch(e){return false;}
 }
 function syncWakeHold(){
   if(ytAudioOn()){if(!wlMediaHold)holdWakeForYt();}
   else if(wlMediaHold)releaseWakeHold();
 }
+/* 돌려주는 값: 이번 호출에서 실제로 재생 중인 무음 영상을 멈췄는지 (v54 — startSong()이 짧은 여유를 둘지 판단) */
 function holdWakeForYt(){
-  if(wlMediaHold||!wakeNeeded())return;
+  if(wlMediaHold||!wakeNeeded())return false;
   wlMediaHold=true;
+  let pausedNow=false;
   try{
-    if(wlVideo&&!wlVideo.paused){wlVideo.pause();wlVideoPausedForYt=true;wlVideoOn=false;}
+    if(wlVideo&&!wlVideo.paused){wlVideo.pause();wlVideoPausedForYt=true;wlVideoOn=false;pausedNow=true;}
   }catch(e){}
   updateWakeUI();
+  return pausedNow;
 }
 function releaseWakeHold(){
   if(!wlMediaHold&&!wlVideoPausedForYt)return;
@@ -6047,7 +6091,7 @@ document.getElementById('btn-preview').addEventListener('click',()=>{
   if(ytWantPlay||ytPlaying){stopSong();return;}          /* 재생 중이면 정지 */
   if(!soundUnlocked)unlockAudio();
   hideSongPrompt();
-  if(startSong()){watchStart(3500);return;}
+  if(startSong()){watchStart();return;}
   playChime();                                           /* 유튜브 불가 → 기존 효과음·음성 */
 });
 document.getElementById('btn-preview-beep').addEventListener('click',()=>{
@@ -6061,7 +6105,7 @@ document.getElementById('btn-song-play').addEventListener('click',()=>{
   unlockAudio();
   hideSongPrompt();
   const d=day(todayKey());d.chime=true;save();      /* 오늘 출발 이벤트는 여기서 끝 */
-  if(startSong()){watchStart(3500);return;}
+  if(startSong()){watchStart();return;}
   if(wasLocked)playChime();                         /* 유튜브가 막히면 최소한 효과음은 */
   showSongPrompt('🎵 출발 노래 재생하기');
 });
