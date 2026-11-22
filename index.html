@@ -1391,7 +1391,7 @@ body.eve #p-msg{color:#B4622A}
       <div id="p-labels"><span id="p-wake-label">기상 06:45</span><span id="p-msg"></span><span id="p-depart-label">출발 08:10</span></div>
     </div>
     <div id="p-school">🏫</div>
-    <button id="btn-rest" type="button" title="오늘을 쉬는 날로 / 등원 날로 바꾸기">🏖️ 오늘 쉬는 날</button>
+    <button id="btn-rest" type="button" title="오늘은 등원 날 · 누르면 쉬는 날로 바뀌어요">🎒 오늘은 등원 날</button>
   </section>
 
   <!-- 할 일 -->
@@ -2250,7 +2250,8 @@ function stateFor(k){
 
 /* ================= 쉬는 날 (주말 · 법정공휴일 · 방학 · 개인 결석) =================
    토·일요일과 아래 공휴일은 자동으로 쉬는 날. 방학 기간·특정 휴일은 ⚙️에서 추가하고,
-   오늘 하루만 바꿀 때는 진행 바의 '🏖️ 오늘 쉬는 날 / 🎒 등원 날로 전환' 버튼을 쓸니다.
+   오늘 하루만 바꿀 때는 진행 바의 '🎒 오늘은 등원 날 / 🏖️ 오늘은 쉬는 날' 버튼(v53 — 글씨는 지금
+   오늘의 상태, 누르면 반대로 바뀜)을 씁니다.
    2028년은 월력요항 공고 전 계산값이라 임시공휴일·정정이 있으면 목록에 더하거나 빼면 됩니다. */
 const HOLIDAYS={
   '2026-01-01':'신정','2026-02-16':'설날 연휴','2026-02-17':'설날','2026-02-18':'설날 연휴',
@@ -2311,10 +2312,13 @@ function renderRestBits(){
   const rest=isRestDay();
   const btn=document.getElementById('btn-rest');
   if(btn){
-    /* v49: 저녁 화면에서도 아침과 같이 '🏖️ 오늘은 쉬는 날 / 🎒 오늘은 등원 날' 전환 버튼을 보여 준다
-       (v48까지는 저녁에서 숨겼음). 누르면 그날 하루 즉시 전환되어 저녁 루틴도 4칸 ↔ 5칸이 바뀐다. */
-    btn.textContent=rest?'🎒 오늘은 등원 날':'🏖️ 오늘은 쉬는 날';
-    btn.title=rest?'오늘을 등원 날로 바꾸기':'오늘을 쉬는 날로 바꾸기';
+    /* v49: 저녁 화면에서도 아침과 같이 전환 버튼을 보여 준다( v48까지는 저녁에서 숨겼음).
+       누르면 그날 하루 즉시 전환되어 저녁 루틴도 4칸 ↔ 5칸이 바뀐다.
+       v53: 버튼 글씨는 '지금 오늘의 상태'를 그대로 말한다 — 쉬는 날이면 '🏖️ 오늘은 쉬는 날',
+       등원 날이면 '🎒 오늘은 등원 날'. (v52까지는 반대여서 휴일에 '오늘은 등원 날'이 떠 혼란스러웠다.)
+       누르면 바뀌는 동작·로직은 그대로이고, 바뀌는 상태는 title(누르면 …)이 알려 준다. */
+    btn.textContent=rest?'🏖️ 오늘은 쉬는 날':'🎒 오늘은 등원 날';
+    btn.title=rest?'오늘은 쉬는 날 · 누르면 등원 날로 바뀌어요':'오늘은 등원 날 · 누르면 쉬는 날로 바뀌어요';
     btn.classList.toggle('on',rest);
   }
   const sc=document.getElementById('p-school');
