@@ -115,6 +115,8 @@ header{display:flex;gap:12px;height:210px;flex:0 0 auto;align-items:stretch}
   white-space:nowrap;animation:promptBg 1.5s ease-in-out infinite}
 @keyframes promptBg{50%{background:#FFF6D8}}
 #btn-song-play:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(34,43,56,.2)}
+/* v59: 자동재생이 막혔을 때의 '큰 터치 배너' — 아이도 한 번에 누를 수 있는 크기 */
+#btn-song-play.big{font-size:18px;padding:11px 22px;border-radius:18px;animation:none;box-shadow:0 5px 0 rgba(34,43,56,.22)}
 
 .exp-mini{display:flex;align-items:center;gap:8px;background:#fff;border:var(--bw) solid var(--ink);
   border-radius:18px;padding:9px 9px;box-shadow:0 4px 0 rgba(34,43,56,.18)}
@@ -1494,7 +1496,7 @@ body.bf-open #app{filter:blur(3px) saturate(.96)}
     <!-- 중앙: 날짜 + 디지털 시계 -->
     <div id="hc">
       <div id="song-bar" class="hidden"><button id="btn-song-stop" type="button" title="재생 중인 노래 멈추기">🎵 노래 정지</button></div>
-      <div id="song-prompt" class="hidden"><button id="btn-song-play" type="button">🎵 출발 노래 재생하기</button></div>
+      <div id="song-prompt" class="hidden"><button id="btn-song-play" type="button">🎵 우리는 모두 친구 재생하기</button></div>
       <!-- v41 시안 A: 왼쪽에 날짜·시계, 오른쪽에 내 파트너가 나란히 선다 (이름표 없음) -->
       <div id="hc-main">
         <div id="hc-clock">
@@ -3082,7 +3084,13 @@ const YT_VIDEO_ID='Xm_lnAIclY0';
 let YTP=null,ytReady=false,ytFailed=false,ytPrimed=false,ytWantPlay=false,ytPlaying=false,ytFbTimer=null;
 /* v54: ytPriming = primeYouTube()가 지금 시도 중(중복 진입 방지) · ytPrimed = 실제 PLAYING(1)까지 확인해 확정 */
 let ytPriming=false,ytPrimeTimer=null,ytStartTimer=null;
+/* v59: ytMutedStart = 무음으로 먼저 PLAYING(1)까지 밀어 넣고 그 뒤에 소리를 켜는 중
+        ytAwaitTap  = 자동재생이 끝내 막혀 '큰 터치 배너'로 넘어간 상태(효과음은 울리지 않음) */
+let ytMutedStart=false,ytAwaitTap=false,ytPollTimer=null;
+/* v59: primeLane = 지금 이 터치로 깨우고 있는 유튜브 플레이어(한 번에 하나만) */
+let primeLane=null;
 function ytClearPrime(){if(ytPrimeTimer){clearTimeout(ytPrimeTimer);ytPrimeTimer=null;}}
+function ytClearPoll(){if(ytPollTimer){clearTimeout(ytPollTimer);ytPollTimer=null;}}
 function ytClearStartDelay(){if(ytStartTimer){clearTimeout(ytStartTimer);ytStartTimer=null;}}
 function ytClearFb(){if(ytFbTimer){clearTimeout(ytFbTimer);ytFbTimer=null;}}
 function ytState(){try{return YTP?YTP.getPlayerState():-1;}catch(e){return -1;}}
@@ -3092,15 +3100,17 @@ function setSongBar(on){
   const b=document.getElementById('btn-preview');
   if(b)b.textContent=on?'⏹ 우리는 모두 친구 정지':'🎵 우리는 모두 친구 미리 듣기 / 정지';
 }
-function ytEnded(){ytClearPauseRetry();ytWantPlay=false;ytPlaying=false;setSongBar(false);releaseWakeHold();}
+function ytEnded(){ytClearPauseRetry();ytClearPoll();ytClearFb();ytWantPlay=false;ytPlaying=false;ytMutedStart=false;ytAwaitTap=false;setSongBar(false);releaseWakeHold();}
 let ytPauseRetry=0,ytPauseTimer=null;
 function ytClearPauseRetry(){if(ytPauseTimer){clearTimeout(ytPauseTimer);ytPauseTimer=null;}ytPauseRetry=0;}
 /* ── 출발 노래 터치 배너 (자동재생이 막혔거나 소리를 아직 안 켰을 때) ── */
-function showSongPrompt(label){
+function showSongPrompt(label,big){
   const box=document.getElementById('song-prompt');
   if(!box)return;
   const b=document.getElementById('btn-song-play');
   if(label&&b)b.textContent=label;
+  /* v59: 자동재생이 막혔을 때는 '큰 터치 배너' — 한 번 누르면 노래가 바로 나오게 */
+  if(b)b.classList.toggle('big',!!big);
   box.classList.remove('hidden');
 }
 function hideSongPrompt(){const box=document.getElementById('song-prompt');if(box)box.classList.add('hidden');}
@@ -3121,13 +3131,19 @@ function ytCreate(){
           if(e.data===1||e.data===3){
             ytPlaying=(e.data===1);
             /* 1=PLAYING: 정상 재생 — 대기 타이머·재시도 횟수 초기화, 무음 영상은 잠시 비켜 준다 */
-            if(e.data===1){ytClearFb();hideSongPrompt();ytClearPauseRetry();holdWakeForYt();}
+            if(e.data===1){
+              ytAwaitTap=false;                     /* v59: 늦게라도 재생됐으면 배너는 접는다 */
+              if(ytMutedStart)ytUnmuteNow();        /* v59: 무음으로 밀어 넣었으면 지금 소리를 켠다 */
+              ytClearFb();hideSongPrompt();ytClearPauseRetry();holdWakeForYt();
+            }
             setSongBar(true);
           }else if(e.data===0){
             ytEnded();                                 /* 0=ENDED: 노래를 끝까지 다 들었음 */
           }else if(e.data===2){
             /* 2=PAUSED: iPadOS 오디오 세션·버퍼링 때문에 저절로 멈추는 경우가 많다.
-               바로 끝내지 않고 2번까지 playVideo로 되살려 본 뒤, 그것도 안 되면 터치 배너로 넘긴다. */
+               바로 끝내지 않고 재시도로 되살려 본 뒤, 그것도 안 되면 터치 배너로 넘긴다.
+               v59: 배너로 넘긴 뒤의 멈춤은 재시도하지 않는다(부모 터치를 기다림). */
+            if(ytAwaitTap)return;
             ytPlaying=false;
             /* v54: 재시도 3회(0.25·0.7·1.4초). 매번 무음 영상(미디어 세션)을 다시 내려 두고 재생 */
             const PAUSE_RETRY_MS=[250,700,1400];
@@ -3138,11 +3154,10 @@ function ytCreate(){
                 ytPauseTimer=null;
                 if(!ytWantPlay)return;
                 holdWakeForYt();      /* v54: 재시도 사이에 무음 영상이 되살아나 세션을 잡지 않게 */
-                try{YTP.playVideo();}catch(e){}
+                ytRetryStart();       /* v59: 소리 켠 재생이 막혔으면 무음으로 밀어 넣고 다시 켠다 */
               },wait);
             }else{
-              ytEnded();
-              showSongPrompt('🎵 출발 노래 재생하기');   /* 터치 한 번으로 바로 다시 재생 */
+              songFallback();                          /* v59: 효과음 대신 큰 터치 배너 */
             }
           }
         },
@@ -3171,11 +3186,12 @@ function primeYouTube(){
   /* 제스처 없이 부른 경우(페이지 로드 직후)는 나중 제스처로 미룸 */
   const ua=navigator.userActivation;
   if(ua&&ua.isActive===false)return;
-  ytPriming=true;
+  ytPriming=true;primeLane='song';       /* v59: 이 터치는 출발 노래 플레이어에만 쓴다 */
   let done=false;
   const finish=ok=>{
     if(done)return;
     done=true;ytClearPrime();ytPriming=false;
+    if(primeLane==='song')primeLane=null;
     if(ok)ytPrimed=true;
   };
   /* 멈춘 뒤에 다음 tick에서 소리만 되돌린다 — pause 직후 unMute는 자동재생 정책을 다시 걷을 수 있음 */
@@ -3203,23 +3219,93 @@ function primeYouTube(){
   };
   ytPrimeTimer=setTimeout(poll,YT_PRIME_STEP_MS);
 }
+/* ── v59: 재생 시작 상태 기계 ───────────────────────────────────────────
+   서연 님 제보(11-24 08:09): 노래가 나오지 않고 효과음이 났다. 원인은 세 가지였다.
+   ① 한 터치에 세 플레이어를 동시에 깨워 iPadOS 오디오 세션이 엉킨 것(→ primeForGesture()),
+   ② 08:09 타이머에서 소리 켠 재생을 곧바로 시도해 자동재생 정책에 막힌 것(→ 무음 선재생 → unMute),
+   ③ 5초 안에 PLAYING이 아니면 곧바로 효과음으로 넘겨 버린 것(→ 8초 뒤에도 효과음 없이 큰 터치 배너). */
+function ytGestureActive(){try{return !!(navigator.userActivation&&navigator.userActivation.isActive);}catch(e){return false;}}
+/* 소리를 켠 채로 재생 — 이미 허용된 환경(제스처 안·ytPrimed)에서 첫 시도 */
+function ytStartLoud(){
+  ytMutedStart=false;
+  try{YTP.setVolume(100);YTP.seekTo(0,true);YTP.unMute();YTP.playVideo();}catch(e){}
+}
+/* 무음으로 먼저 PLAYING(1)까지 밀어 넣는다 — iOS가 자동재생을 막는 건 '소리' 때문이라
+   무음 재생은 통과되고, 재생이 시작된 뒤 unMute()하면 들린다. */
+function ytStartMuted(){
+  ytMutedStart=true;
+  try{YTP.setVolume(0);YTP.mute();YTP.seekTo(0,true);YTP.playVideo();}catch(e){}
+}
+function ytUnmuteNow(){
+  if(!ytWantPlay)return;
+  ytMutedStart=false;
+  try{YTP.setVolume(100);YTP.unMute();}catch(e){}
+}
+/* PAUSED(2) 재시도 — 소리 켠 재생이 막혔으면 무음으로 밀어 넣고, 무음이 멈췄으면 소리를 다시 켠다 */
+function ytRetryStart(){
+  if(!ytWantPlay)return;
+  if(ytMutedStart)ytUnmuteNow();
+  else ytStartMuted();
+  try{YTP.playVideo();}catch(e){}
+}
+/* 시작한 뒤 3초(150ms 간격) 지켜본다 — 무음으로 시작했으면 PLAYING 즉시 소리를 켜고,
+   1.2초가 지나도 재생이 아니면 전략을 한 번 바꿔 본다. */
+function ytWatchBegin(){
+  ytClearPoll();
+  let waited=0;
+  const tick=()=>{
+    ytPollTimer=null;
+    if(!ytWantPlay)return;
+    const s=ytState();
+    if(s===1){
+      if(ytMutedStart)ytUnmuteNow();
+      ytPlaying=true;ytAwaitTap=false;hideSongPrompt();setSongBar(true);holdWakeForYt();
+      return;
+    }
+    waited+=150;
+    if(waited===1200&&!ytStarted()){
+      if(ytMutedStart)ytUnmuteNow();
+      else{holdWakeForYt();ytStartMuted();}
+      try{YTP.playVideo();}catch(e){}
+    }
+    if(waited>=3000)return;           /* 그 뒤 판단은 watchStart(8초)가 맡는다 */
+    ytPollTimer=setTimeout(tick,150);
+  };
+  ytPollTimer=setTimeout(tick,150);
+}
+/* 자동재생이 끝내 막혔을 때 — 유튜브를 끄지 않고(늦게라도 시작하면 그때 들린다)
+   효과음 없이 큰 터치 배너만 띄운다. 효과음은 영상/스크립트 자체가 실패(ytFailed)했을 때만. */
+function songFallback(){
+  ytClearPoll();ytClearPauseRetry();ytClearFb();
+  ytAwaitTap=true;                    /* 기다리는 동안에는 무음 영상(화면 유지)을 다시 돌린다 */
+  ytPlaying=false;setSongBar(false);
+  if(ytFailed)playChime();            /* 진짜 실패(오프라인·임베드 차단)일 때만 효과음 */
+  showSongPrompt('🎵 우리는 모두 친구 재생하기',true);
+  syncWakeHold();
+}
 function startSong(){
   if(!ytReady||ytFailed||!YTP)return false;
   try{
-    ytClearFb();ytClearPauseRetry();ytClearStartDelay();ytWantPlay=true;
-    /* v54: 무음 영상이 실제로 돌고 있었다면, 멈춘 바로 같은 tick에 유튜브를 재생하면
+    ytClearFb();ytClearPauseRetry();ytClearStartDelay();ytClearPoll();
+    ytWantPlay=true;ytAwaitTap=false;
+    /* 제스처 안에서 부른 경우(미리 듣기·배너·카드 터치)에는 지연 없이 즉시 — setTimeout은
+       iPadOS 제스처 컨텍스트를 끊어 자동재생 차단을 부른다. */
+    const inGesture=ytGestureActive();
+    /* 무음 영상이 실제로 돌고 있었다면, 멈춘 바로 같은 tick에 유튜브를 재생하면
        iPadOS가 오디오 세션을 정리하는 사이 PAUSED(2)로 멈춘다 → 아주 짧게 숨을 고른다. */
     const pausedNow=holdWakeForYt();   /* 무음 영상과 유튜브 소리가 동시에 미디어 세션을 잡지 않게 */
     const go=()=>{
       ytStartTimer=null;
       if(!ytWantPlay)return;
-      try{YTP.setVolume(100);YTP.seekTo(0,true);YTP.unMute();YTP.playVideo();}
-      catch(e){}
+      if(inGesture||ytPrimed)ytStartLoud();   /* 소리가 허용된 환경 → 곧바로 소리 켜고 재생 */
+      else ytStartMuted();                    /* 08:09 타이머·미프라이밍 → 무음으로 먼저 PLAYING */
+      ytWatchBegin();
     };
-    if(pausedNow)ytStartTimer=setTimeout(go,120);   /* 80~120ms 여유 */
+    if(inGesture)go();                       /* 제스처 안: 지연 없이 동기 호출 */
+    else if(pausedNow)ytStartTimer=setTimeout(go,120);   /* 80~120ms 여유 */
     else go();
     return true;
-  }catch(e){ytWantPlay=false;return false;}
+  }catch(e){ytWantPlay=false;ytMutedStart=false;return false;}
 }
 function stopSong(){
   ytClearFb();ytClearStartDelay();ytEnded();
@@ -3284,16 +3370,17 @@ function primeBuzz(){
   if(yttWantPlay)return;               /* v50: 버저가 나는 중이면 미리 깨우기가 절대 끼어들지 않는다 */
   const ua=navigator.userActivation;
   if(ua&&ua.isActive===false)return;
-  yttPrimed=true;
+  yttPrimed=true;primeLane='buzz';       /* v59: 이 터치는 버저 플레이어에만 */
+  const laneFree=()=>{if(primeLane==='buzz')primeLane=null;};
   try{
     YTT.mute();YTT.setVolume(0);YTT.playVideo();
     setTimeout(()=>{
       try{
         if(!yttWantPlay){YTT.pauseVideo();YTT.seekTo(0,true);}
-        setTimeout(()=>{try{if(!yttWantPlay){YTT.unMute();YTT.setVolume(100);}}catch(e){}},120);
-      }catch(e){}
+        setTimeout(()=>{try{if(!yttWantPlay){YTT.unMute();YTT.setVolume(100);}}catch(e){}laneFree();},120);
+      }catch(e){laneFree();}
     },320);
-  }catch(e){yttPrimed=false;}
+  }catch(e){yttPrimed=false;laneFree();}
 }
 function playBuzz(){
   if(!yttReady||yttFailed||!YTT)return false;
@@ -3379,16 +3466,17 @@ function primeShowerYt(){
   if(ysWantPlay)return;
   const ua=navigator.userActivation;
   if(ua&&ua.isActive===false)return;
-  ysPrimed=true;
+  ysPrimed=true;primeLane='shower';      /* v59: 이 터치는 샤워 음원 플레이어에만 */
+  const laneFree=()=>{if(primeLane==='shower')primeLane=null;};
   try{
     YTS.mute();YTS.setVolume(0);YTS.playVideo();
     setTimeout(()=>{
       try{
         if(!ysWantPlay){YTS.pauseVideo();YTS.seekTo(SHOWER_YT_START,true);}
-        setTimeout(()=>{try{if(!ysWantPlay){YTS.unMute();YTS.setVolume(100);}}catch(e){}},120);
-      }catch(e){}
+        setTimeout(()=>{try{if(!ysWantPlay){YTS.unMute();YTS.setVolume(100);}}catch(e){}laneFree();},120);
+      }catch(e){laneFree();}
     },320);
-  }catch(e){ysPrimed=false;}
+  }catch(e){ysPrimed=false;laneFree();}
 }
 function showerYtStart(sec){
   if(!ysReady||ysFailed||!YTS){ysPendingSec=(ysFailed?null:sec);return false;}
@@ -3466,19 +3554,20 @@ function battleBgmTick(){
   try{if(YTB&&YTB.getPlayerState&&YTB.getPlayerState()===0){YTB.seekTo(0,true);YTB.playVideo();}}catch(e){}
 }
 
+/* v59: 8초까지 기다리고, 그 안에 재생이 아니어도 효과음으로 넘기지 않는다.
+   서연 님은 "효과음 말고 '우리는 모두 친구' 그 노래"를 원하신다 →
+   영상·스크립트가 진짜 실패(ytFailed: 오프라인·임베드 차단 101/150)일 때만 playChime().
+   자동재생 정책에 막힌 경우에는 유튜브를 그대로 두고 큰 터치 배너만 띄운다. */
+const SONG_START_WAIT_MS=8000;
 function watchStart(ms){
   ytClearFb();
   ytFbTimer=setTimeout(()=>{
     ytFbTimer=null;
-    /* 1.6초는 아이패드가 버퍼링만 해도 지나 버려 노래를 죽였습니다 → 기본 3.5초로 늘렸고,
-       v54에서는 5초까지 기다립니다(iPadOS 버퍼링 지연으로 성급히 폴백·'재생하기' 배너가 뜨지 않게) */
-    if(!ytStarted()){
-      ytEnded();
-      try{if(YTP)YTP.pauseVideo();}catch(e){}
-      playChime();                                   /* 유튜브가 막혔어도 폴백은 반드시 울린다 */
-      showSongPrompt('🎵 출발 노래 재생하기');      /* 터치 한 번으로 바로 재생할 수 있게 배너 */
-    }
-  },ms||5000);
+    if(ytStarted())return;                 /* 이미 재생(PLAYING·BUFFERING)이면 배너 없음 */
+    /* v54까지는 여기서 YTP.pauseVideo() + playChime()으로 유튜브를 끄고 효과음으로 넘겼다.
+       버퍼링이 길거나 자동재생이 잠갔을 뿐인데 노래를 버린 것이다. */
+    songFallback();
+  },ms||SONG_START_WAIT_MS);
 }
 (function loadYouTubeAPI(){
   window.onYouTubeIframeAPIReady=function(){try{ytCreate();ytShowerCreate();ytBattleCreate();}catch(e){ytFailed=true;}};
@@ -3489,13 +3578,28 @@ function watchStart(ms){
   setTimeout(function(){if(!ytReady)ytFailed=true;if(!yttReady)yttFailed=true;if(!ysReady)ysFailed=true;if(!ybReady)ybFailed=true;},12000);  /* 12초 안에 준비 안 되면 폴백 */
 })();
 
+/* ── v59: 한 번의 터치에 유튜브 플레이어 하나만 깨운다 ──────────────────────
+   v58까지는 unlockAudio()·모든 터치마다 출발 노래·식사 버저·샤워 음원 세 플레이어를
+   동시에 mute()+playVideo() 했다. iPadOS WebKit은 같은 순간에 여러 iframe이 재생을
+   시작하면 오디오/비디오 세션을 서로 뺏어 가, 정작 필요한 출발 노래가 PLAYING(1)에
+   이르지 못하고(2초 안에 프라이밍 실패) 08:09에 소리가 나지 않았다.
+   → 이제 제스처마다 우선순위가 높은 하나만 깨우고, 나머지는 다음 터치에서 깨운다. */
+function primeForGesture(){
+  if(primeLane)return;                         /* 이미 하나가 깨우는 중 → 다음 터치에 나머지 */
+  const order=isEveMode()?['buzz','shower','song']:['song','buzz','shower'];
+  for(const k of order){
+    if(k==='song'){if(!ytPrimed&&ytReady&&!ytFailed&&YTP){primeYouTube();return;}}
+    else if(k==='buzz'){if(!yttPrimed&&yttReady&&!yttFailed&&YTT){primeBuzz();return;}}
+    else{if(!ysPrimed&&ysReady&&!ysFailed&&YTS){primeShowerYt();return;}}
+  }
+}
 function unlockAudio(){
   try{
     if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
     if(AC.state==='suspended')AC.resume();
     soundUnlocked=true;S.settings.sound=true;save();updateSoundBtn();
     if(!doneBuf)loadDoneBuffer();        /* v38: 이 터치에서 피카츄 효과음 버퍼도 준비 */
-    primeYouTube();primeBuzz();primeShowerYt();
+    primeForGesture();                   /* v59: 이 터치에서는 한 플레이어만 */
     try{wakeOnGesture();}catch(e){}       /* 소리 켜는 터치도 제스처 → 화면 유지 재시도 */
     return true;
   }catch(e){return false;}
@@ -3916,19 +4020,23 @@ function departSongTime(){                    /* 출발 시각 - 1분 */
 }
 function fmtHM(d){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 function departAlarm(){
-  /* 우선 유튜브 '우리는 모두 친구'. 시작하지 못했을 때만 효과음+음성 */
+  /* 우선 유튜브 '우리는 모두 친구'. v59: 효과음은 영상/스크립트가 진짜 실패(ytFailed)했을 때만 울린다 */
   if(startSong()){watchStart();return;}
   if(!ytFailed&&!ytReady){                       /* 아직 플레이어 준비 중이면 잠깐 기다렸다 재시도 */
     let tries=0;
     const iv=setInterval(()=>{
       tries++;
       if(startSong()){clearInterval(iv);watchStart();return;}
-      if(ytFailed||tries>=15){clearInterval(iv);playChime();showSongPrompt('🎵 출발 노래 재생하기');}
+      if(ytFailed||tries>=15){
+        clearInterval(iv);
+        if(ytFailed)playChime();                 /* 오프라인·임베드 차단일 때만 효과음 */
+        showSongPrompt('🎵 우리는 모두 친구 재생하기',true);
+      }
     },400);
     return;
   }
-  playChime();
-  showSongPrompt('🎵 출발 노래 재생하기');
+  if(ytFailed)playChime();
+  showSongPrompt('🎵 우리는 모두 친구 재생하기',true);
 }
 /* 노래 시각(출발 1분 전)에 5초 주기를 기다리지 않고 바로 울리도록 정확한 타이머를 걸어 둔다.
    (앱을 다시 열거나 출발 시각을 바꿀 때마다 새로 계산) */
@@ -4047,7 +4155,7 @@ function ytAudioOn(){
   /* v50: 식사 버저(yttWantPlay)를 빠뜨려 무음 영상이 계속 돌았고, iPadOS가 2~3초 만에 유튜브를 강제 일시정지시켰다 */
   /* v54: ytWantPlay까지 포함 — startSong() 직후(아직 BUFFERING이라 ytPlaying=false)에 다른 이벤트가
      syncWakeHold()를 부르면 무음 영상이 되살아나 iOS 미디어 세션이 충돌하고 노래가 PAUSED로 멈췄다. */
-  try{return !!(ytWantPlay||ytPlaying||ysWantPlay||ybWantPlay||yttWantPlay);}catch(e){return false;}
+  try{return !!((ytWantPlay&&!ytAwaitTap)||ytPlaying||ysWantPlay||ybWantPlay||yttWantPlay);}catch(e){return false;}
 }
 function syncWakeHold(){
   if(ytAudioOn()){if(!wlMediaHold)holdWakeForYt();}
@@ -6468,7 +6576,8 @@ document.getElementById('btn-preview').addEventListener('click',()=>{
   if(!soundUnlocked)unlockAudio();
   hideSongPrompt();
   if(startSong()){watchStart();return;}
-  playChime();                                           /* 유튜브 불가 → 기존 효과음·음성 */
+  if(ytFailed)playChime();                               /* v59: 진짜 실패일 때만 효과음 */
+  else showSongPrompt('🎵 우리는 모두 친구 재생하기',true);
 });
 document.getElementById('btn-preview-beep').addEventListener('click',()=>{
   if(!soundUnlocked)unlockAudio();
@@ -6477,15 +6586,14 @@ document.getElementById('btn-preview-beep').addEventListener('click',()=>{
 document.getElementById('btn-song-stop').addEventListener('click',stopSong);
 document.getElementById('btn-song-play').addEventListener('click',()=>{
   /* 자동재생이 막혔거나 소리가 꿇 있을 때 — 이 터치로 깨워서 바로 재생 */
-  const wasLocked=!soundUnlocked;
-  unlockAudio();
+  unlockAudio();                                     /* v59: 이 터치에서 한 플레이어만 깨운다 */
   hideSongPrompt();
   const d=day(todayKey());d.chime=true;save();      /* 오늘 출발 이벤트는 여기서 끝 */
   if(startSong()){watchStart();return;}
-  if(wasLocked)playChime();                         /* 유튜브가 막히면 최소한 효과음은 */
-  showSongPrompt('🎵 출발 노래 재생하기');
+  if(ytFailed)playChime();                           /* v59: 진짜 실패일 때만 효과음 */
+  showSongPrompt('🎵 우리는 모두 친구 재생하기',true);
 });
-document.addEventListener('pointerdown',()=>{if(soundUnlocked){primeYouTube();primeBuzz();primeShowerYt();}tickWake();},{passive:true});
+document.addEventListener('pointerdown',()=>{if(soundUnlocked){primeForGesture();}tickWake();},{passive:true});
 document.getElementById('btn-test').addEventListener('click',()=>{
   const d=day(todayKey()), st=curState(), list=dayTasks();
   list.forEach(t=>{if(!st.tasks[t.k]){st.tasks[t.k]=true;st.inTime[t.k]=true;}});
