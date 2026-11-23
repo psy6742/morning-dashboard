@@ -22,10 +22,19 @@
   --r:20px;
   --hard:0 5px 0 rgba(34,43,56,.16), 0 9px 18px rgba(34,43,56,.10);
 }
+/* 🔤 v57: 전체 글꼴 — 티머니 둥근바람(TmoneyRoundWind, 시안 B)
+   한글·숫자 모두 둥글고 게임풍인 글꼴 하나로 통일한다. 굵기는 두 파일로 나뉜다 —
+   Regular는 100~600, ExtraBold는 700~900(앱은 대부분 800~900을 쓴다).
+   font-display:swap 이라 폰트가 늦게 와도 글자는 바로 보이고, 도착하면 그때 바뀐다
+   (바뀐 뒤 폭을 재는 자리들은 refitAfterFonts()가 다시 잰다). */
+@font-face{font-family:"TmoneyRoundWind";font-style:normal;font-weight:100 600;font-display:swap;
+  src:url("https://cdn.jsdelivr.net/npm/@noonnu/tmoneyroundwindregular/TmoneyRoundWindRegular.woff") format("woff")}
+@font-face{font-family:"TmoneyRoundWind";font-style:normal;font-weight:700 900;font-display:swap;
+  src:url("https://cdn.jsdelivr.net/npm/@noonnu/tmoneyroundwindextrabold/TmoneyRoundWindExtraBold.woff") format("woff")}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{
-  font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif;
+  font-family:"TmoneyRoundWind","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif;
   color:var(--ink);overflow:hidden;
   background:linear-gradient(180deg,var(--sky1) 0%, #9BD6F7 10%, var(--sky2) 22%, #DFF2FD 27%, var(--cream) 34%, var(--cream) 100%);
 }
@@ -128,9 +137,9 @@ header{display:flex;gap:12px;height:210px;flex:0 0 auto;align-items:stretch}
 /* EXP 숫자 — 아이가 한눈에 읽도록 크게(숫자 40px·굵게·진한 남색) */
 #exp-text{display:flex;align-items:baseline;gap:4px;margin:2px 0 5px;white-space:nowrap;line-height:1;
   font-variant-numeric:tabular-nums;overflow:visible}
-#exp-num{display:inline-block;font-family:"Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;
+#exp-num{display:inline-block;font-family:"TmoneyRoundWind","Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;
   font-size:40px;line-height:.86;letter-spacing:-2.5px;color:#121A26}
-.exp-goal{font-family:"Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;font-size:24px;
+.exp-goal{font-family:"TmoneyRoundWind","Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;font-size:24px;
   line-height:1;letter-spacing:-1.2px;color:#3A4759}
 .exp-unit{font-weight:900;font-size:13px;line-height:1;letter-spacing:.4px;color:#5A6B7E}
 .exp-mini .bar{height:14px;background:#EDEBE3;border:2px solid var(--ink);border-radius:99px;overflow:hidden}
@@ -149,12 +158,12 @@ header{display:flex;gap:12px;height:210px;flex:0 0 auto;align-items:stretch}
 #clock{display:flex;align-items:flex-end;gap:8px}
 #clock .ap{font-size:20px;font-weight:900;color:#fff;paint-order:stroke fill;-webkit-text-stroke:2px #121A26;
   line-height:1;margin-bottom:11px;letter-spacing:.04em;text-shadow:0 2px 6px rgba(18,26,38,.35)}
-#clock .d{position:relative;font-family:"Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;
+#clock .d{position:relative;font-family:"TmoneyRoundWind","Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;
   color:#fff;paint-order:stroke fill;-webkit-text-stroke:3px #121A26;
   font-size:66px;line-height:.9;letter-spacing:.012em;font-variant-numeric:tabular-nums;
   text-shadow:0 3px 8px rgba(18,26,38,.38)}
 #clock .d::before{content:none}
-#clock .colon{position:relative;font-family:"Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;
+#clock .colon{position:relative;font-family:"TmoneyRoundWind","Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;
   color:#fff;paint-order:stroke fill;-webkit-text-stroke:3px #121A26;
   font-size:56px;line-height:.9;padding:0;margin:0 0 2px;letter-spacing:0;
   text-shadow:0 3px 8px rgba(18,26,38,.38)}
@@ -898,7 +907,7 @@ body.eve #p-msg{color:#B4622A}
 .pct-candy{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:900;
   color:#6A3D00;background:#FFE9A8;border:3px solid var(--ink);border-radius:99px;padding:3px 12px;
   box-shadow:0 3px 0 rgba(34,43,56,.22);white-space:nowrap}
-.pct-candy b{font-family:"Arial Black",Arial,sans-serif;font-size:19px;line-height:1;letter-spacing:-.5px}
+.pct-candy b{font-family:"TmoneyRoundWind","Arial Black",Arial,sans-serif;font-size:19px;line-height:1;letter-spacing:-.5px}
 .pct-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:11px;padding:0}
 .pct-sec{display:flex;flex-direction:column;min-height:0;border:3px solid var(--ink);border-radius:18px;background:#fff;overflow:hidden}
 .pct-sec-h{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:6px 10px;background:#FFF6E2;
@@ -1032,7 +1041,7 @@ body.eve #p-msg{color:#B4622A}
 .pct-card.pop{animation:lvPop .5s ease}
 @keyframes lvPop{0%{transform:scale(1)}35%{transform:scale(1.035)}100%{transform:scale(1)}}
 .pct-fx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;
-  font-family:"Arial Black",Arial,sans-serif;font-size:34px;font-weight:900;color:#FF9A1F;opacity:0;
+  font-family:"TmoneyRoundWind","Arial Black",Arial,sans-serif;font-size:34px;font-weight:900;color:#FF9A1F;opacity:0;
   text-shadow:0 2px 0 #fff,-2px 0 0 #fff,2px 0 0 #fff,0 -2px 0 #fff,0 5px 0 rgba(34,43,56,.2)}
 .pct-fx.show{animation:lvFx .95s ease-out}
 @keyframes lvFx{0%{opacity:0;transform:translateY(10px) scale(.6)}25%{opacity:1;transform:translateY(-4px) scale(1.16)}
@@ -6974,6 +6983,22 @@ document.getElementById('modal-brief').addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&briefOpen)closeBriefing();});
 window.addEventListener('resize',()=>{if(briefOpen)syncSchedLabel();});   /* 📐 v56: 창을 키우거나 줄여도 라벨 자리를 다시 잰다 */
+
+/* 🔤 v57: 웹폰트(티머니 둥근바람)가 늦게 도착해도 폭·줄 높이가 어긋나지 않게,
+   폰트가 실제로 준비된 뒤 '폭을 재서 맞추는' 자리들을 한 번 더 잰다.
+   (font-display:swap 이라 처음엔 시스템 글꼴로 그려지고, 폰트가 오면 글자 폭·줄 높이가 바뀐다) */
+function refitAfterFonts(){
+  try{fitTip();}catch(e){}                                             /* 날씨 옷차림 한 줄 */
+  try{const b=document.getElementById('pb-bubble');if(b&&pbOpen)pbFit(b);}catch(e){}   /* 💖 파트너 말풍선 */
+  if(briefOpen){try{bfFit();syncSchedLabel();}catch(e){}}              /* ☀️ 오늘 하루 · 📌 오늘 일정 라벨 */
+}
+(function watchFonts(){
+  const F=document.fonts;
+  if(!F||!F.ready)return;
+  try{F.load('900 16px "TmoneyRoundWind"');F.load('400 16px "TmoneyRoundWind"');}catch(e){}
+  try{F.ready.then(refitAfterFonts).catch(function(){});}catch(e){}
+  if(F.addEventListener)F.addEventListener('loadingdone',refitAfterFonts);
+})();
 
 /* ================= 시작 ================= */
 curMode=modeNow();                                   /* 지금 시각에 맞는 화면(☀️ 아침 / 🌙 저녁) */
