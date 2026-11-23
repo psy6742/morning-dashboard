@@ -116,8 +116,8 @@ header{display:flex;gap:12px;height:210px;flex:0 0 auto;align-items:stretch}
 @keyframes promptBg{50%{background:#FFF6D8}}
 #btn-song-play:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(34,43,56,.2)}
 
-.exp-mini{display:flex;align-items:center;gap:10px;background:#fff;border:var(--bw) solid var(--ink);
-  border-radius:18px;padding:9px 11px;box-shadow:0 4px 0 rgba(34,43,56,.18)}
+.exp-mini{display:flex;align-items:center;gap:8px;background:#fff;border:var(--bw) solid var(--ink);
+  border-radius:18px;padding:9px 9px;box-shadow:0 4px 0 rgba(34,43,56,.18)}
 /* 오늘의 목표 칸 — 3단계로 모습을 바꿔 보여 준다(0~40 몬스터볼+?, 41~79 그림자+?, 80~99 그림자+이름) */
 #today-poke-img{position:relative;width:50px;height:50px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
 .td-ball{position:relative;width:42px;height:42px;border-radius:50%;border:3px solid var(--ink);
@@ -134,14 +134,20 @@ header{display:flex;gap:12px;height:210px;flex:0 0 auto;align-items:stretch}
 @keyframes tdMist{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.04)}}
 .exp-info{flex:1;min-width:0}
 #today-poke-name{font-size:13px;font-weight:900;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* EXP 숫자 — 아이가 한눈에 읽도록 크게(숫자 40px·굵게·진한 남색) */
-#exp-text{display:flex;align-items:baseline;gap:4px;margin:2px 0 5px;white-space:nowrap;line-height:1;
+/* EXP 숫자 — 아이가 한눈에 읽도록 크게(숫자 40px·굵게·진한 남색)
+   v58: 둥근바람으로 바뀐 뒤 두 자리 숫자(10~99)에서 오른쪽 'EXP'가 카드 테두리를 넘던 문제 수정.
+   카드 폭(#hl 214px)은 그대로 두고, 안쪽 여백(11→9) · 그림↔숫자 간격(10→8)을 조금 줄여
+   글자 칸을 126→132px로 넓히고, 숫자(40px)는 그대로 둔 채 '/ 100'(24→18px)·'EXP'(13→11px)만
+   작게 해 1180·1024 모두에서 두 자리 숫자 끝에 10px 이상 여유가 남는다(실측 10.38px). */
+#exp-text{display:flex;align-items:baseline;gap:3px;margin:2px 0 5px;white-space:nowrap;line-height:1;
   font-variant-numeric:tabular-nums;overflow:visible}
 #exp-num{display:inline-block;font-family:"TmoneyRoundWind","Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;
   font-size:40px;line-height:.86;letter-spacing:-2.5px;color:#121A26}
-.exp-goal{font-family:"TmoneyRoundWind","Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;font-size:24px;
+/* 100 이상(백업 복원 등으로 잠깐 세 자리가 보일 때)에도 카드 밖으로 나가지 않게 */
+#exp-text.wide #exp-num{font-size:28px;letter-spacing:-2px}
+.exp-goal{font-family:"TmoneyRoundWind","Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;font-size:18px;
   line-height:1;letter-spacing:-1.2px;color:#3A4759}
-.exp-unit{font-weight:900;font-size:13px;line-height:1;letter-spacing:.4px;color:#5A6B7E}
+.exp-unit{font-weight:900;font-size:11px;line-height:1;letter-spacing:.2px;color:#5A6B7E}
 .exp-mini .bar{height:14px;background:#EDEBE3;border:2px solid var(--ink);border-radius:99px;overflow:hidden}
 .bar{height:10px;background:#EDEBE3;border:2px solid var(--ink);border-radius:99px;overflow:hidden}
 .bar>div{height:100%;width:0%;background:linear-gradient(180deg,#FFD34D,#F0A81E);border-radius:99px;transition:width .5s}
@@ -813,6 +819,14 @@ body.ball-locked .dex-btn .pokeball:active{transform:none}
 .missed-chip.reset{border:2.5px solid #8E97A4;background:#F2F4F7;color:#41505F}
 .missed-chip.reset:hover{background:#E9EDF2;border-color:#6F7885}
 .missed-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px}
+/* 🎁 v58: 보호자가 직접 주는 포인트(+10점 / -10점) */
+.pts-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:7px}
+.pts-now{font-weight:900;font-size:13px;color:#1d5cad;background:#EAF4FF;border:2px solid #A9CCEA;
+  border-radius:10px;padding:4px 9px;line-height:1.35;white-space:nowrap}
+.pts-up{background:#E8F8EC;color:#1C7A3A}
+.pts-down{background:#FFE2D6;color:#A63D12}
+.set-btn:disabled{background:#F0F2F5;color:#A9B2BE;border-color:#CBD3DD;box-shadow:none;cursor:default}
+.set-btn:disabled:active{transform:none}
 .sb-grant{background:#E8F8EC;color:#1C7A3A}
 .sb-lock{background:#FFE2D6;color:#A63D12}
 .sb-lock.on{background:#E8F8EC;color:#1C7A3A}
@@ -1751,8 +1765,17 @@ body.bf-open #app{filter:blur(3px) saturate(.96)}
       </div>
     </div>
     </div>
-    <!-- 탭 2: ✨ 포인트·씨앗 — 깜빡한 할 일 인정 + 오늘의 마음 씨앗 -->
+    <!-- 탭 2: ✨ 포인트·씨앗 — 포인트 직접 주기 + 깜빡한 할 일 인정 + 오늘의 마음 씨앗 -->
     <div class="set-pane hidden" data-pane="reward">
+    <div class="set-row" style="flex-direction:column;align-items:stretch;background:#F4F9FF;border:2px solid #CFE3F7;border-radius:12px;padding:8px 10px;margin:2px 0 6px">
+      <span>🎁 포인트 직접 주기 <b style="font-size:12px;color:#1d5cad">· 보호자용</b></span>
+      <span class="set-sub">오늘 목표를 채웠는지와 상관없이 보호자가 직접 <b>+10점</b>을 주거나 <b>-10점</b>을 뺄 수 있어요. <b>+10점</b>은 지금 경험치에 10을 더하고, <b>100</b>이 되면 포켓몬을 잡아 새 목표가 나와요. <b>-10점</b>은 10을 빼고 <b>0 아래로는 내려가지 않아요</b>. 누르는 즉시 저장돼요.</span>
+      <div class="pts-line">
+        <span class="pts-now" id="pts-now">지금 0 / 100 EXP</span>
+        <button class="set-btn pts-up" id="btn-pts-plus" type="button">+10점</button>
+        <button class="set-btn pts-down" id="btn-pts-minus" type="button">-10점</button>
+      </div>
+    </div>
     <div class="set-row" style="flex-direction:column;align-items:stretch;background:#F6FCF7;border:2px solid #CBEBD5;border-radius:12px;padding:8px 10px;margin:2px 0 6px">
       <span>🛡️ 깜빡한 할 일 포인트 인정 <b style="font-size:12px;color:#1C7A3A">· 보호자용</b></span>
       <span class="set-sub">아이가 제때 끝냈는데 화면 터치를 깜빡했을 때 여기서 눌러 주세요. 누른 할 일은 완료로 바뀌고 <b>+10 EXP</b>가 돼요. 진행 바와 마감 시각은 그대로예요. <b>✅</b>는 이미 인정된 할 일이고, 잘못 인정했으면 닫은 뒤 메인 화면에서 그 카드를 한 번 더 눌러 취소할 수 있어요. <b>🔒 시간 종료</b>는 제한 시간이 끝나 아이가 누를 수 없게 잠긴 할 일이에요 — 여기서 누르면 보호자가 완료(+10 EXP)로 인정하거나, 아래에서 시간을 처음으로 되돌려 다시 하게 할 수 있어요.</span>
@@ -2635,7 +2658,11 @@ function renderProgress(){
 function fmtK(hm){const{h,m}=parseHM(hm),ap=h<12?'오전':'오후';let h12=h%12;if(h12===0)h12=12;return `${ap} ${h12}:${String(m).padStart(2,'0')}`;}
 
 /* ================= EXP · 포획 ================= */
-function poolExp(){let t=0;for(const k in S.days)t+=S.days[k].exp||0;return t-EXP_PER_CATCH*S.caught.length;}
+function poolExp(){let t=0;for(const k in S.days)t+=S.days[k].exp||0;return t-EXP_PER_CATCH*S.caught.length+manualExp();}
+/* 🎁 v58: 보호자가 직접 주고 뺀 포인트(S.manualExp, 누적 가감).
+   할 일로 받은 EXP는 recalcExp()가 기록에서 다시 계산하지만, 이 값은 날짜별 기록이 아니라
+   따로 모아 poolExp()에서 더하므로 완료·취소·날짜 변경·새로고침에도 지워지지 않는다. */
+function manualExp(){const v=Number(S.manualExp);return Number.isFinite(v)?v:0;}
 function nextTarget(){
   /* 한 마리를 잡을 때까지는 며칠이 걸려도 같은 목표를 유지한다(새로고침·날짜 변경에도 그대로).
      새 목표는 아직 잡지 않은 포켓몬 중에서 무작위로 고른다(v45.1 — 예전엔 날짜 순서대로 돌았다).
@@ -2677,6 +2704,7 @@ function renderExp(){
   }
   document.getElementById('today-poke-name').textContent='오늘 목표 · '+(st===3?p.name:'?');
   document.getElementById('exp-num').textContent=pool;
+  document.getElementById('exp-text').classList.toggle('wide',pool>=100);   /* v58: 세 자리면 숫자를 줄여 카드 안에 */
   document.getElementById('exp-text').setAttribute('aria-label',`${pool} / ${EXP_PER_CATCH} EXP`);
   document.getElementById('exp-fill').style.width=Math.min(100,pool)+'%';
   /* 할 일 카드의 미니 아이콘(.poke-mini)은 단계와 상관없이 항상 몬스터볼이다 — buildTasks()의 고정 그림 */
@@ -5183,6 +5211,7 @@ function buildBackup(){
     dexTotal:POKEMON.length,
     caught:S.caught.map(c=>({id:c.id, date:c.date})),
     targetId:S.targetId,
+    manualExp:manualExp(),        /* 🎁 v58: 보호자가 직접 준 포인트(누적 가감) — 복원해도 그대로 */
     partnerId:S.partnerId,        /* 💖 내 파트너(v41) */
     today:todaySnapshot(),
     settings:Object.assign(defaultSettings(),S.settings),
@@ -5355,14 +5384,21 @@ function parseBackup(raw){
   /* 💖 내 파트너 — 잡은 포켓몬 id만 되살린다 */
   const pid=Number(raw.partnerId);
   const partnerId=(raw.partnerId!=null&&ids.has(pid)&&caught.some(c=>c.id===pid))?pid:null;
-  return {v:1,days,caught,targetId,partnerId,settings,candy,choresDone,pokeLv,skipped};
+  /* 🎁 v58: 보호자가 직접 준 포인트(누적 가감) — 없는 옛 백업은 0 */
+  let manual=0;
+  if(typeof raw.manualExp==='number'&&isFinite(raw.manualExp)){
+    manual=Math.round(raw.manualExp);
+    manual=Math.max(-100000,Math.min(100000,manual));
+  }
+  return {v:1,days,caught,targetId,partnerId,settings,candy,choresDone,pokeLv,manualExp:manual,skipped};
 }
 function applyBackup(r){
   try{localStorage.setItem(PRE_RESTORE_KEY,JSON.stringify(S));}catch(e){}   /* 되돌릴 수 있게 복원 전 상태 보관 */
   const shownDate=(typeof S.briefingShownDate==='string')?S.briefingShownDate:'';  /* ☀️ v55: 오늘 이미 보여 줬는지는 복원과 상관없이 둔다 */
   S={v:1,days:r.days,caught:r.caught,targetId:(r.targetId!=null)?r.targetId:null,settings:r.settings,
      candy:(r.candy>0)?Math.floor(r.candy):0,choresDone:r.choresDone||{},pokeLv:r.pokeLv||{},
-     partnerId:(r.partnerId!=null)?r.partnerId:null,briefingShownDate:shownDate};
+     partnerId:(r.partnerId!=null)?r.partnerId:null,briefingShownDate:shownDate,
+     manualExp:(Number(r.manualExp)||0)};
   day(todayKey());
   recalcExp(day(todayKey()));
   save();
@@ -5914,6 +5950,7 @@ function renderSettingsMissedTasks(){
     const mB=(isRestDay()&&d.bonus&&d.bonus.eat&&d.tasks.eat&&d.inTime.eat)?1:0;
     note.textContent=`아침 ${mOk}/${mList.length} · 저녁 ${eOk}/${eList.length} 인정${(bOk+mB)?` · 보너스 +${(bOk+mB)*EXP_PER_TASK}`:''}`;
   }
+  renderPointsRow();                     /* 🎁 v58: 포인트 직접 주기 — 지금 경험치 표시·-10점 잠금 */
 }
 function grantMissedTask(k){
   const isEve=String(k).indexOf('eve_')===0;
@@ -5969,6 +6006,40 @@ function grantMorBonus(){
 document.getElementById('btn-grant-checked').addEventListener('click',grantAllMissedChecked);
 document.getElementById('btn-bonus-eve').addEventListener('click',grantEveBonus);
 document.getElementById('btn-bonus-mor').addEventListener('click',grantMorBonus);
+
+/* ================= 🎁 포인트 직접 주기 (+10점 / -10점) — v58 =================
+   목표 달성 여부와 상관없이 보호자가 직접 점수를 주거나 뺀다.
+   · +10점: 지금 경험치에 10을 더한다. 100이 되면 기존 목표 포획 로직(checkCatch)이
+     그대로 돌아 포켓몬을 잡고 다음 목표를 새로 뽑는다(설정 창은 포획 연출 뒤에 다시 열면 된다).
+   · -10점: 10을 빼고 0 아래로는 내려가지 않는다(Math.max(0, …)). 0에서 누르면 아무 일도 없다.
+   · 누르는 즉시 save() → 새로고침에도 그대로다.
+   왜 S.manualExp인가: 화면의 경험치는 할 일 기록에서 매번 다시 계산되는 값이라
+   오늘 날짜의 exp만 고치면 다음번 할 일 완료(toggleTask→recalcExp)나 배경·모드 전환에서 지워진다.
+   그래서 '보호자가 직접 준 점수'를 따로 모아 두고 poolExp()에서 함께 더한다(백업에도 담는다). */
+function bumpPoints(delta){
+  const cur=Math.max(0,poolExp());
+  const next=Math.max(0,cur+delta);          /* 0 아래로는 내려가지 않는다 */
+  const real=next-cur;
+  if(!real){                                  /* 0에서 -10점 */
+    toast('지금 0 EXP예요 — 더 내려갈 수 없어요');
+    renderPointsRow();
+    return;
+  }
+  S.manualExp=manualExp()+real;
+  save();
+  renderTasks();renderExp();renderProgress();renderSettingsMissedTasks();
+  if(delta>0&&checkCatch())return;            /* 100을 넘기면 포획 연출이 먼저(창은 그 뒤에) */
+  toast(`${real>0?'+':''}${real} EXP · 지금 ${Math.max(0,poolExp())} / ${EXP_PER_CATCH}`);
+}
+function renderPointsRow(){
+  const now=Math.max(0,poolExp());
+  const el=document.getElementById('pts-now');
+  if(el)el.textContent=`지금 ${now} / ${EXP_PER_CATCH} EXP`;
+  const minus=document.getElementById('btn-pts-minus');
+  if(minus)minus.disabled=now<=0;              /* 0이면 -10점을 누를 수 없다 */
+}
+document.getElementById('btn-pts-plus').addEventListener('click',()=>bumpPoints(EXP_PER_TASK));
+document.getElementById('btn-pts-minus').addEventListener('click',()=>bumpPoints(-EXP_PER_TASK));
 /* v51: 보호자가 시간 종료 잠금만 풀고 아이에게 다시 하게 한다 (완료·EXP 없음) */
 function resetLockedTimer(k){
   if(!timerLocked(k)){renderSettingsMissedTasks();return;}
