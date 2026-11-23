@@ -3087,10 +3087,14 @@ let ytPriming=false,ytPrimeTimer=null,ytStartTimer=null;
 /* v59: ytMutedStart = 무음으로 먼저 PLAYING(1)까지 밀어 넣고 그 뒤에 소리를 켜는 중
         ytAwaitTap  = 자동재생이 끝내 막혀 '큰 터치 배너'로 넘어간 상태(효과음은 울리지 않음) */
 let ytMutedStart=false,ytAwaitTap=false,ytPollTimer=null;
+/* v59: ytNeedsSound = 노래는 흐르는데 소리만 안 켜진 상태(pause 없이 unmute가 묵살된 경우)
+        → 멈으면 표시줄을 숨기고 큰 터치 배너로 한 번 눌러 소리를 켜게 한다 */
+let ytNeedsSound=false,ytSoundTimer=null;
 /* v59: primeLane = 지금 이 터치로 깨우고 있는 유튜브 플레이어(한 번에 하나만) */
 let primeLane=null;
 function ytClearPrime(){if(ytPrimeTimer){clearTimeout(ytPrimeTimer);ytPrimeTimer=null;}}
 function ytClearPoll(){if(ytPollTimer){clearTimeout(ytPollTimer);ytPollTimer=null;}}
+function ytClearSoundCheck(){if(ytSoundTimer){clearTimeout(ytSoundTimer);ytSoundTimer=null;}}
 function ytClearStartDelay(){if(ytStartTimer){clearTimeout(ytStartTimer);ytStartTimer=null;}}
 function ytClearFb(){if(ytFbTimer){clearTimeout(ytFbTimer);ytFbTimer=null;}}
 function ytState(){try{return YTP?YTP.getPlayerState():-1;}catch(e){return -1;}}
@@ -3100,7 +3104,7 @@ function setSongBar(on){
   const b=document.getElementById('btn-preview');
   if(b)b.textContent=on?'⏹ 우리는 모두 친구 정지':'🎵 우리는 모두 친구 미리 듣기 / 정지';
 }
-function ytEnded(){ytClearPauseRetry();ytClearPoll();ytClearFb();ytWantPlay=false;ytPlaying=false;ytMutedStart=false;ytAwaitTap=false;setSongBar(false);releaseWakeHold();}
+function ytEnded(){ytClearPauseRetry();ytClearPoll();ytClearSoundCheck();ytClearFb();ytWantPlay=false;ytPlaying=false;ytMutedStart=false;ytAwaitTap=false;ytNeedsSound=false;setSongBar(false);releaseWakeHold();}
 let ytPauseRetry=0,ytPauseTimer=null;
 function ytClearPauseRetry(){if(ytPauseTimer){clearTimeout(ytPauseTimer);ytPauseTimer=null;}ytPauseRetry=0;}
 /* ── 출발 노래 터치 배너 (자동재생이 막혔거나 소리를 아직 안 켰을 때) ── */
@@ -3135,6 +3139,7 @@ function ytCreate(){
               ytAwaitTap=false;                     /* v59: 늦게라도 재생됐으면 배너는 접는다 */
               if(ytMutedStart)ytUnmuteNow();        /* v59: 무음으로 밀어 넣었으면 지금 소리를 켠다 */
               ytClearFb();hideSongPrompt();ytClearPauseRetry();holdWakeForYt();
+              if(!ytSoundTimer)ytScheduleSoundCheck();   /* v59: 소리가 정말 켜졌는지 0.9초 뒤 확인 */
             }
             setSongBar(true);
           }else if(e.data===0){
@@ -3240,6 +3245,24 @@ function ytUnmuteNow(){
   if(!ytWantPlay)return;
   ytMutedStart=false;
   try{YTP.setVolume(100);YTP.unMute();}catch(e){}
+  ytScheduleSoundCheck();
+}
+/* v59: pause 없이 unmute만 삼켜지는 경우(iOS가 조용히 무시)까지 확인한다 —
+   노래가 무음으로 흐르고 있으면 소리만 안 들리므로, 멈으면 표시줄을 숨기고 큰 터치 배너를 띄운다. */
+function ytScheduleSoundCheck(){
+  ytClearSoundCheck();
+  ytSoundTimer=setTimeout(()=>{
+    ytSoundTimer=null;
+    if(!ytWantPlay||ytAwaitTap)return;
+    let muted=false;
+    try{muted=!!(YTP&&YTP.isMuted&&YTP.isMuted());}catch(e){muted=false;}
+    if(muted&&!ytMutedStart){
+      ytNeedsSound=true;setSongBar(false);
+      showSongPrompt('🎵 우리는 모두 친구 재생하기',true);
+    }else if(!muted&&ytNeedsSound){
+      ytNeedsSound=false;hideSongPrompt();if(ytPlaying)setSongBar(true);
+    }
+  },900);
 }
 /* PAUSED(2) 재시도 — 소리 켠 재생이 막혔으면 무음으로 밀어 넣고, 무음이 멈췄으면 소리를 다시 켠다 */
 function ytRetryStart(){
@@ -3260,6 +3283,7 @@ function ytWatchBegin(){
     if(s===1){
       if(ytMutedStart)ytUnmuteNow();
       ytPlaying=true;ytAwaitTap=false;hideSongPrompt();setSongBar(true);holdWakeForYt();
+      if(!ytSoundTimer)ytScheduleSoundCheck();
       return;
     }
     waited+=150;
@@ -3276,9 +3300,9 @@ function ytWatchBegin(){
 /* 자동재생이 끝내 막혔을 때 — 유튜브를 끄지 않고(늦게라도 시작하면 그때 들린다)
    효과음 없이 큰 터치 배너만 띄운다. 효과음은 영상/스크립트 자체가 실패(ytFailed)했을 때만. */
 function songFallback(){
-  ytClearPoll();ytClearPauseRetry();ytClearFb();
+  ytClearPoll();ytClearPauseRetry();ytClearFb();ytClearSoundCheck();
   ytAwaitTap=true;                    /* 기다리는 동안에는 무음 영상(화면 유지)을 다시 돌린다 */
-  ytPlaying=false;setSongBar(false);
+  ytPlaying=false;ytNeedsSound=false;setSongBar(false);
   if(ytFailed)playChime();            /* 진짜 실패(오프라인·임베드 차단)일 때만 효과음 */
   showSongPrompt('🎵 우리는 모두 친구 재생하기',true);
   syncWakeHold();
@@ -3286,8 +3310,8 @@ function songFallback(){
 function startSong(){
   if(!ytReady||ytFailed||!YTP)return false;
   try{
-    ytClearFb();ytClearPauseRetry();ytClearStartDelay();ytClearPoll();
-    ytWantPlay=true;ytAwaitTap=false;
+    ytClearFb();ytClearPauseRetry();ytClearStartDelay();ytClearPoll();ytClearSoundCheck();
+    ytWantPlay=true;ytAwaitTap=false;ytNeedsSound=false;
     /* 제스처 안에서 부른 경우(미리 듣기·배너·카드 터치)에는 지연 없이 즉시 — setTimeout은
        iPadOS 제스처 컨텍스트를 끊어 자동재생 차단을 부른다. */
     const inGesture=ytGestureActive();
