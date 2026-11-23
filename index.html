@@ -1375,9 +1375,15 @@ body.bf-open #app{filter:blur(3px) saturate(.96)}
 .bf-chip.p{background:#FFEFF6;color:#A63D6E}
 
 /* 오늘의 요일별 일정 — 일정이 없는 날은 이 줄 자체가 없다 */
+/* 📐 v56: '📌 오늘 일정' 라벨은 이모지를 따로 칸으로 두고, 그린 뒤 글자 잉크 한가운데를 재서
+   첫 일정 줄과 세로 가운데를 맞춘다(syncSchedLabel) — 기기·글꼴마다 다른 이모지 줄 높이에 흔들리지 않게 */
 .bf-sched{display:flex;align-items:flex-start;gap:9px;background:#F4F1FF;border:2.5px solid var(--ink);
   border-radius:16px;padding:6px 12px 7px;box-shadow:0 4px 0 rgba(34,43,56,.14)}
-.bf-sched-l{flex:0 0 auto;font-size:12.5px;font-weight:900;color:#5B48B0;letter-spacing:-.4px;white-space:nowrap;padding-top:4px}
+.bf-sched-l{flex:0 0 auto;display:flex;align-items:center;gap:4px;font-size:12.5px;font-weight:900;color:#5B48B0;
+  letter-spacing:-.4px;white-space:nowrap;padding-top:0}
+/* 📐 v56: 이모지는 따로 한 칸으로 두어 줄 높이를 키우지 않게 한다 — 글자와 아이콘을 각자의 상자 가운데로 모은다 */
+.bf-sched-l .em{display:block;flex:0 0 auto;font-size:12.5px;line-height:1}
+.bf-sched-l .tx{display:block;flex:0 0 auto;line-height:1.1}
 .bf-sched-list{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
 .bf-sched-row{display:flex;align-items:center;gap:9px;min-width:0}
 .bf-sched .tm{flex:0 0 auto;font-size:16px;font-weight:900;background:#fff;border:2.5px solid var(--ink);
@@ -1920,7 +1926,7 @@ body.bf-open #app{filter:blur(3px) saturate(.96)}
           <span class="bf-carry-l">오늘 챙길 것</span>
         </div>
         <div class="bf-sched hidden" id="bf-sched">
-          <span class="bf-sched-l">📌 오늘 일정</span>
+          <span class="bf-sched-l"><span class="em" aria-hidden="true">📌</span> <span class="tx">오늘 일정</span></span>
           <div class="bf-sched-list" id="bf-sched-list"></div>
         </div>
       </div>
@@ -6855,6 +6861,35 @@ function fillBrief(){
   /* ── 밑줄: 아이 눈높이 옷차림 · 우산 · 마스크 ── */
   bfEl('bf-outfit').textContent=briefOutfit(i);
   bfFit();
+  syncSchedLabel();          /* 📐 v56: 라벨의 세로 가운데를 첫 줄의 실제 높이에 맞춘다 */
+}
+/* 📐 v56: '📌 오늘 일정' 라벨을 첫 일정 줄과 세로 가운데로 맞춘다.
+   그린 뒤 **실제 글자 잉크의 한가운데**를 재서 라벨을 첫 줄 글자의 한가운데로 옮긴다(translateY) —
+   이모지·글꼴·엔진마다 다른 줄 높이(사파리·안드로이드)에 기대지 않으므로 어느 기기에서나 같은 자리에 앉는다.
+   일정 1줄이면 그 줄과, 여러 줄이면 첫 줄과 나란히 선다. */
+function syncSchedLabel(){
+  const box=bfEl('bf-sched'),lab=box&&box.querySelector('.bf-sched-l');
+  if(!lab)return;
+  lab.style.transform='';                      /* 지난번 보정값을 먼저 지우고 지금 자리에서 잰다 */
+  if(box.classList.contains('hidden'))return;
+  const first=bfEl('bf-sched-list').querySelector('.bf-sched-row');
+  if(!first)return;
+  const tx=lab.querySelector('.tx');
+  const target=first.querySelector('.wh')||first;
+  /* 글자 잉크(실제로 보이는 부분)의 한가운데끼리 맞춘다 — 위아래 여백·글꼴 차이에 흔들리지 않는다 */
+  const mid=el=>{const rg=document.createRange();rg.selectNodeContents(el);
+    const b=rg.getBoundingClientRect();return (b.top+b.bottom)/2;};
+  const d=mid(target)-mid(tx);
+  if(isFinite(d)&&Math.abs(d)>0.05){
+    let dy=d;
+    lab.style.transform='translateY('+dy.toFixed(2)+'px)';
+    /* 기기 픽셀에 맞춰 반올림되며 남는 오차를 한 번 더 잡는다 */
+    const rest=mid(target)-mid(tx);
+    if(isFinite(rest)&&Math.abs(rest)>0.05&&Math.abs(rest)<2){
+      dy+=rest;
+      lab.style.transform='translateY('+dy.toFixed(2)+'px)';
+    }
+  }
 }
 /* 요일별 일정 한 칸을 브리핑 줄로 나눈다 — '15:30 영어 학원 · 준비물: 가방' → 시각/할 일/챙길 것
    여러 일정은 줄바꿈 또는 ' / '로 나뉜다. */
@@ -6938,6 +6973,7 @@ document.getElementById('modal-brief').addEventListener('click',e=>{
   if(e.target===document.getElementById('modal-brief'))closeBriefing();   /* 바깥을 누르면 닫기 */
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&briefOpen)closeBriefing();});
+window.addEventListener('resize',()=>{if(briefOpen)syncSchedLabel();});   /* 📐 v56: 창을 키우거나 줄여도 라벨 자리를 다시 잰다 */
 
 /* ================= 시작 ================= */
 curMode=modeNow();                                   /* 지금 시각에 맞는 화면(☀️ 아침 / 🌙 저녁) */
