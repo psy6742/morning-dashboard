@@ -1294,6 +1294,140 @@ body.eve #p-msg{color:#B4622A}
   .pct-card .up-sum{font-size:11px}
 }
 
+/* ══════════════ v55: ☀️ 오늘 하루 (아침 브리핑) ══════════════ */
+#modal-brief{z-index:80;background:rgba(26,36,50,.30)}
+body.bf-open #app{filter:blur(3px) saturate(.96)}
+.bf-modal{position:relative;width:968px;max-width:calc(100vw - 44px);max-height:calc(100vh - 26px);overflow:auto;
+  padding:18px 26px 20px;
+  background:linear-gradient(180deg,#FFFEF9 0%,#FFF8E8 100%);
+  border:var(--bw) solid var(--ink);border-radius:26px;text-align:left;
+  box-shadow:0 14px 0 rgba(34,43,56,.22),0 26px 46px rgba(18,26,38,.30),0 0 0 6px rgba(255,225,148,.42);
+  animation:bfIn .34s cubic-bezier(.2,1.4,.4,1)}
+@keyframes bfIn{0%{transform:translateY(16px) scale(.97);opacity:0}100%{transform:none;opacity:1}}
+
+/* ── 머리: ☀️ 오늘 하루 · 날짜 · 모드/출발 배지 ── */
+.bf-hd{display:flex;align-items:center;gap:9px}
+.bf-sun{font-size:27px;line-height:1;filter:drop-shadow(0 2px 2px rgba(34,43,56,.16))}
+.bf-title{font-size:27px;font-weight:900;letter-spacing:-1.4px;white-space:nowrap}
+.bf-date{font-size:15.5px;font-weight:900;color:#6C7889;letter-spacing:-.5px;white-space:nowrap;margin-left:2px}
+.bf-date b{color:var(--ink-soft)}
+.bf-date i{font-style:normal;color:#8E99A8}
+.bf-badges{margin-left:auto;display:flex;gap:8px;flex:0 0 auto}
+.bf-badge{display:inline-flex;align-items:center;gap:5px;font-size:14.5px;font-weight:900;letter-spacing:-.5px;
+  border:2.5px solid var(--ink);border-radius:99px;padding:3px 13px 4px;line-height:1.25;white-space:nowrap;
+  box-shadow:0 3px 0 rgba(34,43,56,.16)}
+.bf-badge.mode{background:#E8F8EC;color:#1E7C35}
+.bf-badge.mode.rest{background:#FFF1D2;color:#8A5A00}
+.bf-badge.dep{background:#EAF4FF;color:#1d5cad}
+
+/* ── 몸: 왼쪽 파트너 · 오른쪽 정보 ── */
+.bf-body{display:flex;gap:20px;margin-top:12px}
+.bf-hero{position:relative;flex:0 0 190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.bf-hero::before{content:"";position:absolute;left:50%;top:46%;width:184px;height:184px;transform:translate(-50%,-50%);
+  border-radius:50%;background:radial-gradient(circle,#FFF1C6 0%,#FFF7E1 58%,rgba(255,248,232,0) 73%)}
+.bf-poke{position:relative;width:168px;height:168px;object-fit:contain;
+  filter:drop-shadow(0 9px 9px rgba(26,34,46,.26))}
+/* 파트너가 없을 때: 같은 자리에 몬스터볼 그림 + 도감에서 골라 보자 안내 */
+.bf-ball{position:relative;width:150px;height:150px;filter:drop-shadow(0 8px 8px rgba(26,34,46,.22));opacity:.95}
+.bf-nopartner{position:relative;margin-top:7px;max-width:184px;text-align:center;
+  font-size:13.5px;font-weight:900;line-height:1.38;letter-spacing:-.6px;color:#5A6778;word-break:keep-all}
+.bf-pokename{position:relative;display:flex;align-items:center;gap:6px;margin-top:0;
+  font-size:19px;font-weight:900;letter-spacing:-.6px;white-space:nowrap}
+.bf-partner{font-size:10.5px;font-weight:900;color:#8A5A00;background:#FFE9A8;border:2px solid var(--ink);
+  border-radius:99px;padding:0 7px;line-height:1.6;letter-spacing:-.3px}
+.bf-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:10px}
+
+/* 말풍선 */
+.bf-say{position:relative;background:#fff;border:2.5px solid var(--ink);border-radius:18px;
+  padding:10px 16px 9px;box-shadow:0 4px 0 rgba(34,43,56,.14)}
+.bf-say::before{content:"";position:absolute;left:-10px;top:32px;width:15px;height:15px;background:#fff;
+  border-left:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg);border-radius:0 0 0 3px}
+.bf-say-t{font-size:21.5px;font-weight:900;letter-spacing:-.9px;line-height:1.32;word-break:keep-all}
+.bf-say-t b{font-weight:900;background:linear-gradient(180deg,rgba(255,255,255,0) 56%,#FFE79E 56%,#FFE79E 94%,rgba(255,255,255,0) 94%)}
+.bf-say-s{font-size:14.5px;font-weight:800;color:#5A6778;letter-spacing:-.5px;margin-top:3px;word-break:keep-all}
+
+/* 3칸 정보 카드 */
+.bf-cards{display:flex;gap:10px}
+.bf-card{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:1px;border:2.5px solid var(--ink);border-radius:16px;padding:8px 8px 9px;text-align:center;
+  box-shadow:0 4px 0 rgba(34,43,56,.14)}
+.bf-card .ic{font-size:18px;line-height:1.15;filter:drop-shadow(0 2px 1px rgba(34,43,56,.14))}
+.bf-card .lb{font-size:11.5px;font-weight:900;color:#5D6B7C;letter-spacing:-.4px;white-space:nowrap}
+.bf-card .vl{font-size:23px;font-weight:900;letter-spacing:-1px;line-height:1.14;white-space:nowrap}
+.bf-card .vl.sm{font-size:18px;letter-spacing:-.7px}
+.bf-card .sb{font-size:11.5px;font-weight:800;color:#4A5768;letter-spacing:-.4px;white-space:nowrap}
+.bf-card.temp{background:#FFF4EF}
+.bf-card.rain{background:#EDF6FF}
+.bf-card.dust{background:#F1FAF2}
+.bf-card.rain .vl{color:#1D5CAD}
+.bf-card.dust .vl{color:#1E7C35}
+.bf-card.dust.bad{background:#FFF0F0}
+.bf-card.dust.bad .vl{color:#C0392B}
+
+/* 오늘 챙길 것 */
+.bf-carry{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-height:30px}
+.bf-carry-l{font-size:13.5px;font-weight:900;color:#41505F;letter-spacing:-.5px;margin-right:2px}
+.bf-chip{display:inline-flex;align-items:center;gap:4px;font-size:13.5px;font-weight:900;letter-spacing:-.4px;
+  border:2.5px solid var(--ink);border-radius:99px;padding:2px 12px 3px;line-height:1.5;
+  box-shadow:0 3px 0 rgba(34,43,56,.14);white-space:nowrap}
+.bf-chip.b{background:#EAF4FF;color:#1d5cad}
+.bf-chip.y{background:var(--yellow-l);color:#6B4E06}
+.bf-chip.p{background:#FFEFF6;color:#A63D6E}
+
+/* 오늘의 요일별 일정 — 일정이 없는 날은 이 줄 자체가 없다 */
+.bf-sched{display:flex;align-items:flex-start;gap:9px;background:#F4F1FF;border:2.5px solid var(--ink);
+  border-radius:16px;padding:6px 12px 7px;box-shadow:0 4px 0 rgba(34,43,56,.14)}
+.bf-sched-l{flex:0 0 auto;font-size:12.5px;font-weight:900;color:#5B48B0;letter-spacing:-.4px;white-space:nowrap;padding-top:4px}
+.bf-sched-list{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.bf-sched-row{display:flex;align-items:center;gap:9px;min-width:0}
+.bf-sched .tm{flex:0 0 auto;font-size:16px;font-weight:900;background:#fff;border:2.5px solid var(--ink);
+  border-radius:10px;padding:0 8px;line-height:1.6;letter-spacing:-.4px;white-space:nowrap}
+.bf-sched .wh{flex:0 1 auto;min-width:0;font-size:16.5px;font-weight:900;letter-spacing:-.6px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.bf-sched .nd{flex:0 1 auto;min-width:0;font-size:12.5px;font-weight:800;color:#4A5768;letter-spacing:-.4px;white-space:nowrap;
+  border-left:2px dashed #C9BEF0;padding-left:9px;overflow:hidden;text-overflow:ellipsis}
+.bf-sched-more{font-size:12px;font-weight:900;color:#5B48B0;letter-spacing:-.4px}
+
+/* ── 발밑: 옷차림 한 줄 + ☀️ 오늘도 좋은 하루! ── */
+.bf-foot{display:flex;align-items:center;gap:14px;margin-top:13px}
+.bf-outfit{flex:1 1 auto;min-width:0;font-size:15.5px;font-weight:900;color:#39455A;letter-spacing:-.6px;line-height:1.3;word-break:keep-all}
+.bf-ok{flex:0 0 auto;font-family:inherit;font-size:22px;font-weight:900;letter-spacing:-.7px;color:#5A2A00;cursor:pointer;
+  background:linear-gradient(180deg,#FFE58A,#FFC53D);border:3px solid var(--ink);border-radius:18px;
+  padding:10px 32px 11px;box-shadow:0 6px 0 rgba(34,43,56,.26),0 0 0 4px rgba(255,229,138,.35);
+  transition:transform .1s,box-shadow .1s}
+.bf-ok:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(34,43,56,.26),0 0 0 4px rgba(255,229,138,.35)}
+
+/* 설정의 요일별 일정 — 아침 공부 목록과 같은 줄 모양을 그대로 쓴다 */
+.sched-rows{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.sched-row{display:flex;align-items:center;gap:7px}
+.sched-row .study-day{background:#F1EDFF;color:#5B48B0}
+.sched-row.today .study-day{background:var(--yellow);color:#3d2f00}
+.sched-input{flex:1 1 auto;min-width:0;font-family:inherit;font-size:13px;font-weight:800;color:var(--ink);
+  border:2.5px solid var(--ink);border-radius:10px;padding:5px 8px;background:#fff}
+.sched-input::placeholder{color:#B3BDCA;font-weight:700}
+.sched-input:focus{outline:3px solid rgba(250,204,21,.55);outline-offset:-1px}
+.bf-lock-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:6px}
+/* 1024×768 가로에서도 한 화면에 들어오게 조금 조인다 */
+@media (max-width:1080px),(max-height:800px){
+  .bf-modal{padding:15px 22px 17px}
+  .bf-sun{font-size:24px}
+  .bf-title{font-size:24px}
+  .bf-date{font-size:14px}
+  .bf-badge{font-size:13px;padding:2px 11px 3px}
+  .bf-hero{flex:0 0 168px}
+  .bf-poke{width:148px;height:148px}
+  .bf-ball{width:132px;height:132px}
+  .bf-say{padding:8px 14px 8px}
+  .bf-say-t{font-size:19.5px}
+  .bf-say-s{font-size:13.5px}
+  .bf-card .vl{font-size:21px}
+  .bf-card .vl.sm{font-size:16.5px}
+  .bf-card .sb{font-size:11px}
+  .bf-sched .wh{font-size:15.5px}
+  .bf-outfit{font-size:14.5px}
+  .bf-ok{font-size:20px;padding:9px 26px 10px}
+}
+
 </style>
 </head>
 <body>
@@ -1557,6 +1691,23 @@ body.eve #p-msg{color:#B4622A}
     <div class="set-row"><span>유치원 출발 시간 (100%)</span><input type="time" id="set-depart"></div>
     <div class="set-sub" id="set-depart-song" style="padding:0 0 6px"></div>
     <div class="set-row"><span>화면 켜짐 유지 (기상 ~ 출발)</span><b id="set-wl" style="font-size:12.5px">-</b></div>
+    <div class="set-row" id="set-sched-box" style="flex-direction:column;align-items:stretch;background:#F5F3FF;border:2px solid #D8D0F5;border-radius:12px;padding:8px 10px;margin:2px 0 6px">
+      <span>☀️ 오늘 하루 아침 브리핑 <b style="font-size:12px;color:#5B48B0">· 보호자용</b></span>
+      <span class="set-sub">아침 루틴 시간(<b>00:00~15:59</b>)에 화면을 처음 열면 오늘 날씨·일정·옷차림을 담은 <b>☀️ 오늘 하루</b> 창이 <b>하루 한 번</b> 크게 떠요. 끄면 저절로 뜨지 않고, 아래 <b>👀 브리핑 미리보기</b>로 언제든 볼 수 있어요.</span>
+      <div class="bf-lock-row">
+        <button class="set-btn sb-lock" id="btn-brief-toggle" type="button" aria-pressed="true">🔔 켜짐 (아침에 자동)</button>
+        <button class="set-btn sb-backup" id="btn-brief-preview" type="button">👀 브리핑 미리보기</button>
+        <span class="set-sub" id="brief-note"></span>
+      </div>
+      <span style="margin-top:8px">🗓️ 요일별 일정 (월~일)</span>
+      <span class="set-sub">아침에 뜨는 <b>☀️ 오늘 하루</b> 브리핑에 그날 요일의 일정이 그대로 나와요. <b>15:30 영어 학원 · 준비물: 가방</b>처럼 시각과 챙길 것을 함께 적으면 보기 좋아요. 한 요일에 여러 일정은 <b>줄바꿈</b>이나 <b> / </b>로 나눠 적어요. <b>비워 둔 요일</b>은 브리핑에 일정 칸이 아예 나오지 않아요.</span>
+      <div id="sched-rows" class="sched-rows"></div>
+      <div class="study-foot">
+        <button class="set-btn sb-backup" id="btn-sched-clear" type="button">↺ 일정 모두 지우기</button>
+        <span class="set-sub" id="sched-note"></span>
+      </div>
+    </div>
+
     <div class="set-row" style="flex-direction:column;align-items:stretch;background:#FFF7EC;border:2px solid #F0D6B4;border-radius:12px;padding:8px 10px;margin:6px 0 4px">
       <span>🌙 저녁 루틴 · 취침 시간</span>
       <span class="set-sub">오후 <b>4:00~자정</b>에는 🌙 저녁 루틴 화면이 자동으로 떠요. 진행 바 100%는 아래 <b>취침 시간</b>이고, 지금 화면을 바꿔 볼 땐 아래 버튼을 눌러요.</span>
@@ -1727,6 +1878,57 @@ body.eve #p-msg{color:#B4622A}
     </div>
     <div class="set-foot"><button class="set-btn sb-close" id="btn-close-settings">닫기</button></div>
     <input type="file" id="backup-file" accept="application/json,.json" class="hidden">
+  </div>
+</div>
+
+<!-- ☀️ 오늘 하루 — 아침 브리핑 (v55) -->
+<div id="modal-brief" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bf-title">
+  <div class="bf-modal">
+    <div class="bf-hd">
+      <span class="bf-sun" aria-hidden="true">☀️</span>
+      <span class="bf-title" id="bf-title">오늘 하루</span>
+      <span class="bf-date"><b id="bf-date"></b><i id="bf-wake"></i></span>
+      <div class="bf-badges">
+        <span class="bf-badge mode" id="bf-mode">🎒 등원 모드</span>
+        <span class="bf-badge dep" id="bf-dep">🚀 출발</span>
+      </div>
+    </div>
+    <div class="bf-body">
+      <div class="bf-hero">
+        <img class="bf-poke hidden" id="bf-poke" alt="" draggable="false">
+        <svg class="bf-ball hidden" id="bf-ball" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" fill="#FFFFFF" stroke="#222B38" stroke-width="8"/>
+          <path d="M8 60a52 52 0 0 1 104 0z" fill="#FF5A5A" stroke="#222B38" stroke-width="8" stroke-linejoin="round"/>
+          <path d="M8 60h104" stroke="#222B38" stroke-width="8"/>
+          <circle cx="60" cy="60" r="17" fill="#FFFFFF" stroke="#222B38" stroke-width="8"/>
+          <circle cx="60" cy="60" r="5" fill="#222B38"/>
+        </svg>
+        <div class="bf-pokename" id="bf-poke-line"><span id="bf-poke-em" aria-hidden="true"></span><span id="bf-poke-name"></span><span class="bf-partner">내 파트너</span></div>
+        <div class="bf-nopartner hidden" id="bf-nopartner">아직 내 파트너가 없어요 — 도감에서 골라 보자!</div>
+      </div>
+      <div class="bf-main">
+        <div class="bf-say">
+          <p class="bf-say-t" id="bf-say"></p>
+          <p class="bf-say-s" id="bf-say-s"></p>
+        </div>
+        <div class="bf-cards">
+          <div class="bf-card temp"><span class="ic" aria-hidden="true">🌡️</span><span class="lb">기온</span><span class="vl" id="bf-temp">--°</span><span class="sb" id="bf-temp-s">기온 확인 중</span></div>
+          <div class="bf-card rain"><span class="ic" aria-hidden="true">🌧️</span><span class="lb">비 · 등원 시간</span><span class="vl" id="bf-rain">--%</span><span class="sb" id="bf-rain-s">날씨 확인 중</span></div>
+          <div class="bf-card dust" id="bf-dust-card"><span class="ic" id="bf-dust-ic" aria-hidden="true">🙂</span><span class="lb">미세먼지</span><span class="vl" id="bf-dust">--</span><span class="sb" id="bf-dust-s">확인 중</span></div>
+        </div>
+        <div class="bf-carry" id="bf-carry">
+          <span class="bf-carry-l">오늘 챙길 것</span>
+        </div>
+        <div class="bf-sched hidden" id="bf-sched">
+          <span class="bf-sched-l">📌 오늘 일정</span>
+          <div class="bf-sched-list" id="bf-sched-list"></div>
+        </div>
+      </div>
+    </div>
+    <div class="bf-foot">
+      <p class="bf-outfit" id="bf-outfit"></p>
+      <button class="bf-ok" type="button" id="bf-ok">☀️ 오늘도 좋은 하루!</button>
+    </div>
   </div>
 </div>
 
@@ -1961,6 +2163,7 @@ const MOR_KEYS=['toilet','bag','eat','study','brush','milk'];
 const EXP_PER_TASK=10, EXP_PER_CATCH=100;
 const EAT_SCHOOL=1200, EAT_REST=1800;      /* 밥 먹기 기본: 등원 날 20분 · 쉬는 날 30분 */
 const SKEY='morningDashboard.v1';
+const SCHED_MAX=60;                        /* v55: 요일별 일정 한 칸의 최대 글자 수 */
 const LAT=37.5712, LON=127.0545; // 서울 동대문구 답십리1동
 const DEFAULT_WEATHER_PROXY='https://twilight-salad-4306.psy6742.workers.dev';  /* 네이버 날씨 중계(Cloudflare Worker) 기본 주소 */
 /* 요일별 아침 공부 목록 (0=일, 1=월 … 6=토) — 보호자용 설정에서 요일마다 따로 고친다 */
@@ -2143,6 +2346,23 @@ if(!S.settings.weatherProxy&&S.settings.proxyCustom!==true){
     else{out[d]=STUDY_DEFAULT[d];changed=true;}
   }
   if(changed){S.settings.study=out;save();}
+})();
+/* ☀️ v55: '오늘 하루' 아침 브리핑 설정 — 켜기/끄기(기본 켜짐) · 요일별 일정(0=일 … 6=토, 빈 문자열=일정 없음)
+   이 필드가 없는 옛 기록은 브리핑 켜짐 · 일정 없음으로 시작한다(자동으로 한 번 보여 준 뒤로는 날짜가 남는다). */
+function defaultSchedule(){const o={};for(let d=0;d<7;d++)o[d]='';return o;}
+(function normalizeBriefSettings(){
+  if(typeof S.settings.morningBriefingEnabled!=='boolean')S.settings.morningBriefingEnabled=true;
+  const cur=(S.settings.schedule&&typeof S.settings.schedule==='object'&&!Array.isArray(S.settings.schedule))?S.settings.schedule:null;
+  let changed=!cur;
+  const out={};
+  for(let d=0;d<7;d++){
+    const v=cur?cur[d]:undefined;
+    if(typeof v==='string')out[d]=v.slice(0,SCHED_MAX);
+    else{out[d]='';changed=true;}
+  }
+  if(changed){S.settings.schedule=out;save();}
+  /* 아침 브리핑을 마지막으로 보여 준 날(YYYY-MM-DD) — 오늘과 같으면 다시 자동으로 뜨지 않는다 */
+  if(typeof S.briefingShownDate!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(S.briefingShownDate))S.briefingShownDate='';
 })();
 /* 예전 버전의 숫자 키(1~5) 기록을 루틴 키로 옮긴다 */
 (function migrateTaskKeys(){
@@ -4416,6 +4636,7 @@ function renderWeather(){
   /* 4줄: 옷차림·우산·마스크 팁 */
   document.getElementById('w-tip').textContent=buildTip(air);
   fitTip();
+  updateBriefingWeather();      /* ☀️ v55: '오늘 하루' 창이 열려 있으면 새 날씨로 다시 그린다 */
 }
 function fitTip(){
   const el=document.getElementById('w-tip');
@@ -4926,7 +5147,7 @@ function toast(msg){
   el.textContent=msg;el.classList.add('show');
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2800);
 }
-function defaultSettings(){return {wake:'06:45',depart:'08:10',bedtime:'20:10',sound:false,vacations:[],holidays:[],weatherProxy:DEFAULT_WEATHER_PROXY,proxyCustom:false,study:defaultStudy(),battleEnabled:false,centerEnabled:false,chores:defaultChores(),choreSeed43:true,customAffirmation:'',customAffirmationDate:'',pinHash:'',pinQ:'',pinA:''};}
+function defaultSettings(){return {wake:'06:45',depart:'08:10',bedtime:'20:10',sound:false,vacations:[],holidays:[],weatherProxy:DEFAULT_WEATHER_PROXY,proxyCustom:false,study:defaultStudy(),schedule:defaultSchedule(),morningBriefingEnabled:true,battleEnabled:false,centerEnabled:false,chores:defaultChores(),choreSeed43:true,customAffirmation:'',customAffirmationDate:'',pinHash:'',pinQ:'',pinA:''};}
 function proxyUrl(v){                                  /* 설정값 정리: 공백·끝 슬래시 제거, http(s)만 허용 */
   let s=String(v==null?'':v).trim().replace(/\s+/g,'').replace(/\/+$/,'');
   if(!s)return '';
@@ -5064,6 +5285,11 @@ function parseBackup(raw){
   const st=(rs.study&&typeof rs.study==='object'&&!Array.isArray(rs.study))?rs.study:{};
   settings.study={};
   for(let d=0;d<7;d++)settings.study[d]=(typeof st[d]==='string')?st[d]:STUDY_DEFAULT[d];
+  /* ☀️ v55: '오늘 하루' 브리핑 켜기/끄기 · 요일별 일정 (0=일 … 6=토). 옛 백업엔 없으므로 켜짐 · 일정 없음 */
+  settings.morningBriefingEnabled=rs.morningBriefingEnabled!==false;
+  const sc=(rs.schedule&&typeof rs.schedule==='object'&&!Array.isArray(rs.schedule))?rs.schedule:{};
+  settings.schedule={};
+  for(let d=0;d<7;d++)settings.schedule[d]=(typeof sc[d]==='string')?sc[d].slice(0,SCHED_MAX):'';
   if(Array.isArray(rs.vacations)){
     settings.vacations=rs.vacations.filter(v=>v&&typeof v.s==='string'&&DATE_RE.test(v.s))
       .map(v=>({s:v.s,e:(typeof v.e==='string'&&DATE_RE.test(v.e))?v.e:v.s}));
@@ -5118,9 +5344,10 @@ function parseBackup(raw){
 }
 function applyBackup(r){
   try{localStorage.setItem(PRE_RESTORE_KEY,JSON.stringify(S));}catch(e){}   /* 되돌릴 수 있게 복원 전 상태 보관 */
+  const shownDate=(typeof S.briefingShownDate==='string')?S.briefingShownDate:'';  /* ☀️ v55: 오늘 이미 보여 줬는지는 복원과 상관없이 둔다 */
   S={v:1,days:r.days,caught:r.caught,targetId:(r.targetId!=null)?r.targetId:null,settings:r.settings,
      candy:(r.candy>0)?Math.floor(r.candy):0,choresDone:r.choresDone||{},pokeLv:r.pokeLv||{},
-     partnerId:(r.partnerId!=null)?r.partnerId:null};
+     partnerId:(r.partnerId!=null)?r.partnerId:null,briefingShownDate:shownDate};
   day(todayKey());
   recalcExp(day(todayKey()));
   save();
@@ -5131,7 +5358,7 @@ function applyBackup(r){
   renderPinSetting();                                            /* 🔒 v49: 설정 비밀번호 상태 칸도 복원한 대로 */
   renderPartner(true);                                           /* 💖 내 파트너도 복원한 내용대로 */
   const sm=document.getElementById('modal-settings');            /* 설정을 열어 둔 채 복원해도 칸이 바로 맞춰지게 */
-  if(sm&&!sm.classList.contains('hidden')){renderSettingsMissedTasks();buildStudyRows();syncAffirmSetting();}
+  if(sm&&!sm.classList.contains('hidden')){renderSettingsMissedTasks();buildStudyRows();syncAffirmSetting();buildSchedRows();syncBriefSetting();}
   if(S.settings.sound)unlockAudio();
 }
 function loadBackupText(text){
@@ -5752,6 +5979,8 @@ function openSettingsNow(){
   renderRestSettings();
   renderSettingsMissedTasks();
   buildStudyRows();
+  buildSchedRows();             /* ☀️ v55: 요일별 일정 칸 */
+  syncBriefSetting();           /* ☀️ v55: 브리핑 켜기/끄기 상태 */
   buildChoreRows();
   syncAffirmSetting();          /* ★ 오늘의 마음 씨앗 칸을 지금 설정에 맞춰 둔다 */
   renderPinSetting();           /* 🔒 v49: 설정 비밀번호 상태 칸도 열 때마다 맞춘다 */
@@ -5958,6 +6187,67 @@ document.getElementById('btn-study-reset').addEventListener('click',()=>{
   S.settings.study=defaultStudy();save();
   buildStudyRows();renderStudyList();
   toast('요일별 공부 목록을 기본값으로 되돌렸어요');
+});
+
+/* ── ☀️ v55: '오늘 하루' 아침 브리핑 설정 편집 (⏰ 시간·휴일) ──
+   · 켜기/끄기(기본 켜짐): 끄면 아침에 자동으로 뜨지 않는다. 👀 미리보기는 언제든 볼 수 있다.
+   · 요일별 일정(월→일): 그날 요일의 글자만 브리핑에 나오고, 비어 있으면 일정 칸 자체가 없다. */
+const SCHED_DAY_LABELS=[['월',1],['화',2],['수',3],['목',4],['금',5],['토',6],['일',0]];
+function syncBriefSetting(){
+  const b=document.getElementById('btn-brief-toggle');
+  const on=briefEnabled();
+  if(b){
+    b.textContent=on?'🔔 켜짐 (아침에 자동)':'🔕 꺼짐 (저절로 안 뜸)';
+    b.classList.toggle('on',on);
+    b.setAttribute('aria-pressed',on?'true':'false');
+  }
+  const n=document.getElementById('brief-note');
+  if(n)n.textContent=on?'아침 루틴 시간에 하루 한 번 저절로 떠요.':'자동으로는 뜨지 않아요 · 👀 미리보기로 볼 수 있어요.';
+  updateSchedNote();
+}
+function buildSchedRows(){
+  const box=document.getElementById('sched-rows');
+  if(!box)return;
+  const dow=todayDow();
+  box.innerHTML=SCHED_DAY_LABELS.map(([lb,d])=>`
+    <div class="sched-row${d===dow?' today':''}">
+      <span class="study-day">${lb}</span>
+      <input type="text" class="sched-input" data-day="${d}" maxlength="${SCHED_MAX}" autocomplete="off" spellcheck="false" placeholder="예: 15:30 영어 학원 · 준비물: 가방">
+      ${d===dow?'<span class="study-today">오늘</span>':''}
+    </div>`).join('');
+  box.querySelectorAll('input[data-day]').forEach(inp=>{
+    const d=inp.dataset.day;
+    inp.value=scheduleFor(Number(d));
+    inp.addEventListener('input',()=>{
+      if(!S.settings.schedule||typeof S.settings.schedule!=='object')S.settings.schedule=defaultSchedule();
+      S.settings.schedule[d]=inp.value.slice(0,SCHED_MAX);
+      save();
+      updateSchedNote();
+      if(briefOpen)fillBrief();          /* 미리보기를 열어 둔 채 고쳐도 바로 반영 */
+    });
+  });
+  updateSchedNote();
+}
+function updateSchedNote(){
+  const el=document.getElementById('sched-note');
+  if(!el)return;
+  const n=briefSchedItems(todayDow()).length;
+  el.textContent=n
+    ?`오늘(${WEEK[todayDow()]})은 일정 ${n}개가 '오늘 하루' 브리핑에 나와요.`
+    :`오늘(${WEEK[todayDow()]})은 일정이 없어서 브리핑에 일정 칸이 나오지 않아요.`;
+}
+document.getElementById('btn-brief-toggle').addEventListener('click',()=>{
+  S.settings.morningBriefingEnabled=!briefEnabled();
+  save();
+  syncBriefSetting();
+  toast(briefEnabled()?'아침 브리핑을 켰어요 · 아침에 하루 한 번 떠요':'아침 브리핑을 끈어요 · 자동으로 뜨지 않아요');
+});
+document.getElementById('btn-brief-preview').addEventListener('click',()=>openBriefing({preview:true}));
+document.getElementById('btn-sched-clear').addEventListener('click',()=>{
+  if(!confirm('요일별 일정 7개를 모두 지울까요?\n(지금 적어 둔 일정은 사라져요)'))return;
+  S.settings.schedule=defaultSchedule();save();
+  buildSchedRows();
+  toast('요일별 일정을 모두 지웠어요');
 });
 
 /* ── 🧹 포켓몬 센터 집안일 목록 편집 (⚙️ 시스템 · 보호자용) ── */
@@ -6375,6 +6665,280 @@ document.getElementById('btn-affirm-auto').addEventListener('click',()=>{
   if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyCustomAffirmation();}});
 })();
 
+/* ══════════════ v55: ☀️ 오늘 하루 (아침 브리핑) ══════════════
+   아침 루틴 시간(00:00~15:59)에 그날 처음 화면을 열면 하루 한 번 크게 뜨다.
+   · 왼쪽: 내 파트너 포켓몬(없으면 몬스터볼 + '도감에서 골라 보자!')
+   · 말풍선·3칸: 지금 받아 온 날씨(W) — 날씨가 늦게 오면 열려 있는 창을 그 값으로 다시 그린다
+   · 오늘 일정: ⚙️ 설정의 요일별 일정 중 오늘 요일 것만(비어 있으면 즐 자체가 없다)
+   · 아이 이름은 부르지 않는다. */
+const BF_DOW=['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
+var briefOpen=false,briefPreview=false;
+function briefEnabled(){return S.settings.morningBriefingEnabled!==false;}
+function scheduleFor(dow){
+  const p=(S.settings&&S.settings.schedule&&typeof S.settings.schedule==='object')?S.settings.schedule:null;
+  const v=p?p[String(dow)]:undefined;
+  return (typeof v==='string')?v:'';
+}
+function briefShownToday(){return S.briefingShownDate===todayKey();}
+function markBriefShown(){S.briefingShownDate=todayKey();save();}
+function bfEl(id){return document.getElementById(id);}
+function briefRainCode(c){c=Number(c);return (c>=51&&c<=67)||(c>=80&&c<=82)||c>=95;}
+function briefWord(t){
+  if(t==null)return '기온 확인 중';
+  if(t<=-1)return '아주 추워요';
+  if(t<=4)return '아침 쌀쌀';
+  if(t<=9)return '아침 서늘';
+  if(t<=16)return '선선해요';
+  if(t<=22)return '따뜻해요';
+  if(t<=27)return '더워요';
+  return '무더워요';
+}
+function briefCondOf(o){
+  if(!o)return '날씨 확인 중';
+  const c=Number(o.code),p=Number(o.p);
+  if(SNOW_CODES.indexOf(c)>=0)return '눈이 와요';
+  if(p>=60||briefRainCode(c))return '비가 와요';
+  if(p>=40)return '비가 올 수 있어요';
+  if(c>=95)return '천둥이 쳐요';
+  if(c>=45)return '흐려요';
+  if(c===1||c===2)return '구름 조금';
+  return '맑아요';
+}
+/* 지금 W(날씨·미세먼지)를 브리핑이 읽기 좋은 값으로 정리한다 (날씨가 없으면 ok:false) */
+function briefWeather(){
+  const info={ok:false,am:null,temp:null,hi:null,lo:null,snow:false,rainHours:[],near:null,dust:null,dustBad:false};
+  if(!W||!W.at)return info;
+  info.ok=true;
+  const hours=(W.hours||[]).filter(o=>o&&isFinite(Number(o.h)));
+  const h8=hours.find(o=>Number(o.h)===8);
+  info.temp=(typeof W.temp==='number')?round1(W.temp):null;
+  info.am=(h8&&typeof h8.t==='number')?round1(h8.t):info.temp;
+  info.hi=(typeof W.tmax==='number')?round1(W.tmax):null;
+  info.lo=(typeof W.tmin==='number')?round1(W.tmin):null;
+  info.snow=SNOW_CODES.indexOf(W.code)>=0||hours.some(o=>SNOW_CODES.indexOf(o.code)>=0);
+  info.rainHours=hours.filter(o=>Number(o.p)>=40||briefRainCode(o.code));
+  const depH=parseHM(S.settings.depart||'08:10').h;
+  let best=null,bd=99;
+  hours.forEach(o=>{const d=Math.abs(Number(o.h)-depH);if(d<bd){bd=d;best=o;}});
+  info.near=best;
+  const air=(W.air&&typeof W.air.pm10==='number'&&typeof W.air.pm25==='number')?W.air:null;
+  if(air){
+    const g=dustGrade(air.pm10,air.pm25);
+    const lab=(typeof air.legend10==='string'&&air.legend10)?air.legend10:g.pm10[0];
+    info.dust={lab,pm10:round1(air.pm10),grade:g.pm10[0]};
+    info.dustBad=['나쁨','매우나쁨'].indexOf(info.dust.grade)>=0||['나쁨','매우나쁨'].indexOf(String(lab))>=0;
+  }
+  return info;
+}
+function briefDesc(){
+  const d=(W&&typeof W.desc==='string')?W.desc.trim():'';
+  if(d)return d;
+  if(W&&WMO[W.code])return WMO[W.code][0];
+  return '오늘';
+}
+/* 말풍선·3칸·칩·옷차림·일정을 한 번에 그린다 */
+function fillBrief(){
+  if(!bfEl('modal-brief'))return;
+  const now=new Date(),rest=isRestDay(),i=briefWeather();
+  bfEl('bf-date').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 ${BF_DOW[now.getDay()]}`;
+  bfEl('bf-wake').textContent=' · 🌅 기상 '+(S.settings.wake||'06:45');
+  const mode=bfEl('bf-mode');
+  mode.textContent=rest?'🏖️ 쉬는 날':'🎒 등원 모드';
+  mode.classList.toggle('rest',rest);
+  const dep=bfEl('bf-dep');
+  dep.textContent='🚀 출발 '+(S.settings.depart||'08:10');
+  dep.classList.toggle('hidden',rest);          /* 쉬는 날엔 출발 배지를 숨긴다 */
+
+  /* ── 왼쪽: 내 파트너(없으면 몬스터볼) ── */
+  const p=partnerInfo();
+  const img=bfEl('bf-poke'),ball=bfEl('bf-ball'),line=bfEl('bf-poke-line'),np=bfEl('bf-nopartner');
+  if(p){
+    img.src='assets/pokemon/'+p.id+'.png';
+    img.alt=p.name;
+    img.classList.remove('hidden');ball.classList.add('hidden');
+    line.classList.remove('hidden');np.classList.add('hidden');
+    bfEl('bf-poke-em').textContent=TYPE_EMOJI[(p.types&&p.types[0])||'']||'';
+    bfEl('bf-poke-name').textContent=p.name;
+  }else{
+    img.classList.add('hidden');ball.classList.remove('hidden');
+    line.classList.add('hidden');np.classList.remove('hidden');
+  }
+
+  /* ── 말풍선 ── */
+  const say=bfEl('bf-say'),sayS=bfEl('bf-say-s');
+  if(!i.ok){
+    say.innerHTML='날씨를 확인하고 있어. 조금만 기다려 줘!';
+    sayS.textContent='날씨를 불러오는 중이에요';
+  }else{
+    let tip='기분 좋게 하루를 시작하자 ☀️';
+    if(i.snow)tip='눈길 조심하고 따뜻하게 입자 ❄️';
+    else if(i.rainHours.length)tip='우산 꼭 챙기자 ☂️';
+    else if(i.hi!=null&&i.hi<=4)tip='따뜻하게 입고 가자 🧣';
+    else if(i.hi!=null&&i.hi>=28)tip='시원하게 입고 가자 👕';
+    say.innerHTML=`오늘은 <b>${escHtml(briefDesc())}</b>! ${tip}`;
+    const bits=[];
+    if(i.am!=null)bits.push(`아침 ${i.am}°`);
+    if(i.hi!=null)bits.push(`낮 최고 ${i.hi}°`);
+    if(i.rainHours.length){
+      const f=Number(i.rainHours[0].h);
+      bits.push(f<=8?'아침부터 비가 와요':`${f}시부터 비가 와요`);
+    }else if(i.snow)bits.push('눈 소식이 있어요');
+    else bits.push('비 소식은 없어요');
+    sayS.textContent=bits.join(' · ');
+  }
+
+  /* ── 3칸: 기온 · 비/등원 시간 · 미세먼지 ── */
+  const tBig=bfEl('bf-temp'),tSub=bfEl('bf-temp-s');
+  if(i.am!=null&&i.hi!=null){tBig.textContent=`${i.am}° → ${i.hi}°`;tBig.classList.remove('sm');}
+  else if(i.am!=null){tBig.textContent=`${i.am}°`;tBig.classList.remove('sm');}
+  else{tBig.textContent='--°';tBig.classList.remove('sm');}
+  tSub.textContent=(i.lo!=null)?`최저 ${i.lo}° · ${briefWord(i.am)}`:(i.am!=null?briefWord(i.am):'기온 확인 중');
+
+  const rBig=bfEl('bf-rain'),rSub=bfEl('bf-rain-s');
+  const hours=(W.hours||[]).filter(o=>o&&isFinite(Number(o.h)));
+  /* 비가 처음 올 것 같은 시간대(40% 이상)를 크게 보여 준다 — 없으면 가장 높은 확률(단, 20% 이상일 때만) */
+  let maxP=-1,maxH=null;
+  hours.forEach(o=>{const pp=Number(o.p);if(isFinite(pp)&&pp>maxP){maxP=pp;maxH=Number(o.h);}});
+  const firstRain=i.rainHours.length?i.rainHours[0]:null;
+  if(firstRain){rBig.textContent=`${Number(firstRain.h)}시 ${Number(firstRain.p)||0}%`;}
+  else if(maxH!=null&&maxP>=20){rBig.textContent=`${maxH}시 ${maxP}%`;}
+  else if(hours.length){rBig.textContent='비 없음';}
+  else{rBig.textContent='--%';}
+  rBig.classList.toggle('sm',String(rBig.textContent).length>9);
+  const nearTxt=briefCondOf(i.near);
+  rSub.textContent=rest?`오전엔 ${nearTxt}`:`등원 ${S.settings.depart||'08:10'}엔 ${nearTxt}`;
+
+  const dCard=bfEl('bf-dust-card'),dBig=bfEl('bf-dust'),dSub=bfEl('bf-dust-s'),dIc=bfEl('bf-dust-ic');
+  if(i.dust){
+    dBig.textContent=`${i.dust.lab} ${i.dust.pm10}`;
+    dIc.textContent=i.dustBad?'😷':'🙂';
+    dSub.textContent=i.dustBad?'😷 마스크 챙겨요':'마스크는 안 써도 OK';
+    dCard.classList.toggle('bad',i.dustBad);
+  }else{
+    dBig.textContent='--';
+    dIc.textContent='🙂';
+    dSub.textContent='미세먼지 확인 중';
+    dCard.classList.remove('bad');
+  }
+
+  /* ── 오늘 챙길 것 ── */
+  const carry=bfEl('bf-carry');
+  const chips=[];
+  if(i.ok){
+    if(i.snow)chips.push(['🌨️ 눈길 조심','p']);
+    else if(i.rainHours.length)chips.push(['☂️ 우산','b']);
+    if(i.am!=null&&i.am<=10)chips.push(['🧥 두꺼운 겉옷','y']);
+    else if(i.am!=null&&i.am<=13)chips.push(['🧥 겉옷 챙겨요','y']);
+    if(i.dustBad)chips.push(['😷 마스크','p']);
+  }
+  if(!chips.length)chips.push(['🎒 가방만 챙기면 돼요','b']);
+  carry.innerHTML='<span class="bf-carry-l">오늘 챙길 것</span>'+
+    chips.slice(0,3).map(([tx,cls])=>`<span class="bf-chip ${cls}">${tx}</span>`).join('');
+
+  /* ── 오늘 일정: 오늘 요일에 적어 둔 것만. 없으면 줄 자체가 없다 ── */
+  const box=bfEl('bf-sched'),list=bfEl('bf-sched-list');
+  const items=briefSchedItems(todayDow());
+  if(items.length){
+    const shown=items.slice(0,4);
+    list.innerHTML=shown.map(o=>
+      `<div class="bf-sched-row">`+
+      (o.t?`<span class="tm">${escHtml(o.t)}</span>`:'')+
+      `<span class="wh">${escHtml(o.w||'일정')}</span>`+
+      (o.n?`<span class="nd">${escHtml(o.n)}</span>`:'')+`</div>`).join('')+
+      (items.length>4?`<div class="bf-sched-more">… 외 ${items.length-4}개 더</div>`:'');
+    box.classList.remove('hidden');
+  }else{
+    list.innerHTML='';
+    box.classList.add('hidden');
+  }
+
+  /* ── 밑줄: 아이 눈높이 옷차림 · 우산 · 마스크 ── */
+  bfEl('bf-outfit').textContent=briefOutfit(i);
+  bfFit();
+}
+/* 요일별 일정 한 칸을 브리핑 줄로 나눈다 — '15:30 영어 학원 · 준비물: 가방' → 시각/할 일/챙길 것
+   여러 일정은 줄바꿈 또는 ' / '로 나뉜다. */
+function briefSchedItems(dow){
+  const raw=scheduleFor(dow).trim();
+  if(!raw)return [];
+  return raw.split(/\r?\n|\s\/\s|\s\uFF0F\s|;/).map(s=>s.trim()).filter(Boolean).map(s=>{
+    let t='',body=s;
+    const m=s.match(/^(\d{1,2}:\d{2}|\d{1,2}\s*시(?:\s*\d{1,2}\s*분)?)\s*[,\-–]?\s*/);
+    if(m){t=m[1].replace(/\s+/g,'');body=s.slice(m[0].length);}
+    const parts=body.split('·').map(x=>x.trim()).filter(Boolean);
+    const w=parts.shift()||'';
+    return {t,w,n:parts.join(' · ')};
+  }).filter(o=>o.t||o.w);
+}
+function briefOutfit(i){
+  const t=(i&&i.am!=null)?i.am:((i&&i.temp!=null)?i.temp:null);
+  let s;
+  if(t==null)s='🧥 오늘 날씨를 보고 옷을 골라 입어요!';
+  else if(t>=28)s='👕 반팔에 반바지 입고 시원하게!';
+  else if(t>=23)s='👕 반팔에 얇은 가디건을 챙겨요!';
+  else if(t>=17)s='👕 반팔 위에 긴팔을 겹쳐 입어요!';
+  else if(t>=13)s='🧥 긴팔에 맨투맨·재킷을 입어요!';
+  else if(t>=10)s='🧥 맨투맨에 재킷·코트를 입어요!';
+  else if(t>=5)s='🧥 내복 + 두꺼운 니트·패딩을 입어요!';
+  else s='🧥 내복 + 두꺼운 패딩 입고 목도리·장갑 챙겨요!';
+  if(i&&i.snow)s+=' ❄️ 눈길 조심!';
+  else if(i&&i.rainHours.length)s+=' ☂️ 우산 챙겨요!';
+  if(i&&i.dustBad)s+=' 😷 마스크 챙겨요!';
+  return s;
+}
+/* 글이 길면 말풍선은 두 줄, 옷차림 줄은 두 줄 안에 들어오게 글씨를 아주 조금 줄인다 */
+function bfFit(){
+  const say=bfEl('bf-say');
+  if(say){
+    say.style.fontSize='';
+    let fs=21.5,guard=0;
+    const lh=()=>parseFloat(getComputedStyle(say).lineHeight)||fs*1.32;
+    const H=()=>say.getBoundingClientRect().height;
+    while(H()>lh()*2+3&&fs>16&&guard++<20){fs-=0.5;say.style.fontSize=fs+'px';}
+  }
+  const out=bfEl('bf-outfit');
+  if(out){
+    out.style.fontSize='';
+    let fs=15.5,guard=0;
+    const lh=()=>parseFloat(getComputedStyle(out).lineHeight)||fs*1.3;
+    const H=()=>out.getBoundingClientRect().height;
+    while(H()>lh()*2+3&&fs>12&&guard++<20){fs-=0.5;out.style.fontSize=fs+'px';}
+  }
+}
+function openBriefing(opts){
+  opts=opts||{};
+  if(!bfEl('modal-brief'))return;
+  briefPreview=!!opts.preview;
+  bfEl('modal-brief').classList.remove('hidden');
+  document.body.classList.add('bf-open');
+  briefOpen=true;
+  fillBrief();                           /* 화면에 붙은 뒤에 그린다 — 글씨 줄이기(bfFit)가 실제 크기를 재야 함 */
+  if(!briefPreview)markBriefShown();     /* 자동으로 뜨거나 버튼으로 볼 땐 오늘은 다시 안 띄운다 */
+}
+function closeBriefing(){
+  const m=bfEl('modal-brief');
+  if(!m||m.classList.contains('hidden'))return;
+  m.classList.add('hidden');
+  document.body.classList.remove('bf-open');
+  briefOpen=false;
+  if(!briefPreview)markBriefShown();     /* ☀️ 버튼·바깥 누르기·Esc로 닫아도 오늘 날짜 저장 */
+  briefPreview=false;
+}
+function updateBriefingWeather(){if(briefOpen)fillBrief();}
+/* 아침 루틴 시간(00:00~15:59)에 그날 처음 화면을 열면 하루 한 번 */
+function maybeBriefingOnBoot(){
+  if(!briefEnabled())return;
+  if(autoMode()!=='am')return;
+  if(briefShownToday())return;
+  if(!bfEl('modal-brief').classList.contains('hidden'))return;
+  openBriefing();
+}
+document.getElementById('bf-ok').addEventListener('click',closeBriefing);
+document.getElementById('modal-brief').addEventListener('click',e=>{
+  if(e.target===document.getElementById('modal-brief'))closeBriefing();   /* 바깥을 누르면 닫기 */
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&briefOpen)closeBriefing();});
+
 /* ================= 시작 ================= */
 curMode=modeNow();                                   /* 지금 시각에 맞는 화면(☀️ 아침 / 🌙 저녁) */
 syncModeChrome();
@@ -6386,6 +6950,7 @@ renderPartner(true);     /* 💖 내 파트너 포켓몬(v41) */
 updateModeChips();
 loadDoneBuffer();   /* v38: 할 일 완료 효과음을 미리 디코드해 두기(터치 순간 바로 울리도록) */
 initWeather();
+maybeBriefingOnBoot();   /* ☀️ v55: 아침 루틴 시간에 그날 처음 열면 '오늘 하루' 브리핑을 하루 한 번 */
 setInterval(refreshWeather,10*60*1000); /* 10분마다 자동 갱신 */
 if(S.settings.sound)unlockAudio(); /* 이전에 소리를 켰던 기기 */
 tickWake();                          /* 기상~출발 사이에만 화면 켜짐 유지 */
