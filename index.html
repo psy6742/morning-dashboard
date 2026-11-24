@@ -2814,14 +2814,12 @@ document.getElementById('catch-close').addEventListener('click',()=>{
    창은 두 버튼으로만 닫힌다(바깥 배경 클릭·ESC 무시).
    띄우는 동안의 상태(되돌릴 스냅샷)는 S.catchAsk에 같이 저장해 두어, 화면을 잠갔다 오거나
    앱이 새로 고침되어도 같은 창이 다시 뜨고 '아직이야'도 그대로 되돌릴 수 있게 했다. */
-let catchAsk=null;            /* {snap:{day,manualExp,hasManualExp}, celebrate:boolean} */
-const EXP_SNAPSKIP_KEYS=['catchAsk'];
+let catchAsk=null;            /* {date,snap:{day,manualExp,hasManualExp}, celebrate} */
 function expSnap(){
   /* 날짜 기록(day)은 할 일·인정·보너스·테스트 EXP·타이머가 모두 들어 있고,
      +10/-10점은 S.manualExp(누적값)에 있다 — 둘을 함께 담으면 어떤 경로에서 100이 돼도 되돌릴 수 있다. */
-  const d=JSON.parse(JSON.stringify(day(todayKey())));
-  EXP_SNAPSKIP_KEYS.forEach(k=>{delete d[k];});
-  return {day:d,manualExp:S.manualExp,hasManualExp:typeof S.manualExp==='number'};
+  return {day:JSON.parse(JSON.stringify(day(todayKey()))),
+          manualExp:S.manualExp,hasManualExp:typeof S.manualExp==='number'};
 }
 function expRestore(snap){
   if(!snap||!snap.day)return false;
@@ -2851,7 +2849,7 @@ function catchAskOf(){
   return null;
 }
 function openCatchAsk(snap,celebrate){
-  catchAsk={snap,celebrate:!!celebrate};
+  catchAsk={date:todayKey(),snap,celebrate:!!celebrate};
   S.catchAsk={date:todayKey(),snap,celebrate:!!celebrate};     /* 새로고침·화면 잠금 뒤에도 되살아나게 */
   save();
   showCatchAsk();
@@ -2870,7 +2868,8 @@ function cancelCatchAsk(){
   const ask=catchAskOf();
   hideCatchAsk();
   catchAsk=null;delete S.catchAsk;
-  if(ask&&ask.snap)expRestore(ask.snap);
+  /* 날짜가 바뀌었으면(자정을 넘겼으면) 어제 기록을 오늘 칸에 되쓰지 않는다 */
+  if(ask&&ask.snap&&ask.date===todayKey())expRestore(ask.snap);
   save();
   renderTasks();renderExp();renderProgress();
   const sm=document.getElementById('modal-settings');
