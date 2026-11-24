@@ -1,4 +1,8 @@
 <!doctype html>
+<!-- v61 (2026-11-25): 100 EXP(100포인트)가 되어 포켓몬을 잡는 순간, 정말 100인지·실수로 눌렀는지를
+     한 번 더 묻는 확인 창("포켓몬을 잡을 준비가 됐니?")을 넣었다 — 브라우저 confirm 대신 앱 모달,
+     '아직이야'는 그 터치 직전 상태로 되돌리고 '응! 잡을래!'는 기존 포획(checkCatch)을 그대로 진행.
+     바깥 클릭·ESC로는 닫히지 않으며, 상태는 S.catchAsk에 저장해 새로고침·화면 잠금 뒤에도 되살아난다. -->
 <!-- v60 (2026-11-24): 아이패드에서 화면을 잠갔다 돌아와도 완료 효과음(피카츄)이
      무음으로 지나가지 않도록 AudioContext를 복구한다 — visibilitychange·첫 터치에서 상태 확인,
      resume() 완료를 기다린 뒤 재생, 'interrupted' 고착·타임아웃이면 새 AudioContext + <audio> 폴백 -->
@@ -757,6 +761,43 @@ body.ball-locked .dex-btn .pokeball:active{transform:none}
   background:var(--green);color:#fff;box-shadow:0 4px 0 rgba(34,43,56,.25)}
 #catch-ball{font-size:42px;animation:spin 1.2s linear infinite;display:inline-block}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* ── v61: 포획 직전 확인 창 ────────────────────────────────
+   100 EXP가 되면 곧바로 잡지 않고 '포켓몬을 잡을 준비가 됐니?'를 묻는다.
+   설정(50)·포획 연출(60)보다 위에 뜨고, 배틀(70)보다는 아래. */
+#modal-catchask{z-index:65}
+#modal-catchask .ca-modal{width:min(90vw,470px);max-width:min(90vw,470px);padding:16px 24px 20px;border-radius:26px;
+  background:linear-gradient(180deg,#FFFFFF 0%,#FFF9E7 100%)}
+.ca-stage{position:relative;height:112px;display:flex;align-items:center;justify-content:center;gap:10px}
+.ca-ball{position:relative;width:58px;height:58px;border-radius:50%;border:3.5px solid var(--ink);flex:0 0 auto;
+  background:linear-gradient(180deg,var(--red) 0 44%,var(--ink) 44% 56%,#fff 56% 100%);
+  box-shadow:0 3px 0 rgba(34,43,56,.22),inset -4px -5px 0 rgba(0,0,0,.10),inset 2px 2px 0 rgba(255,255,255,.32);
+  animation:caBallBob 1.9s ease-in-out infinite}
+.ca-ball::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;transform:translate(-50%,-50%);
+  border-radius:50%;background:#fff;border:3px solid var(--ink)}
+@keyframes caBallBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+.ca-sil{width:92px;height:92px;object-fit:contain;position:relative;z-index:1;
+  filter:brightness(0) drop-shadow(0 3px 3px rgba(34,43,56,.26));opacity:.9;animation:caSilBob 2.6s ease-in-out infinite}
+@keyframes caSilBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#modal-catchask h2{font-size:27px;line-height:1.22;letter-spacing:-.9px;color:#E0731D;font-weight:900;margin:8px 0 0}
+#modal-catchask .ca-sub{font-size:14.5px;line-height:1.5;font-weight:800;color:var(--ink-soft);margin:7px 0 0}
+#modal-catchask .ca-sub b{color:var(--ink);background:var(--yellow-l);border-radius:7px;padding:0 4px}
+.ca-exp{margin:12px auto 0;width:100%;max-width:300px}
+.ca-bar{height:16px;border:3px solid var(--ink);border-radius:99px;background:#EEF3FA;overflow:hidden;box-shadow:0 2px 0 rgba(34,43,56,.14)}
+.ca-bar i{display:block;height:100%;width:100%;border-radius:99px;
+  background:linear-gradient(180deg,#8FE08F,#2E9E4F);transition:width .25s}
+.ca-exp b{display:block;margin-top:5px;font-size:15px;font-weight:900;color:var(--ink);letter-spacing:-.3px}
+.ca-btns{display:flex;gap:10px;margin-top:15px}
+.ca-btn{flex:1 1 0;min-width:0;font-family:inherit;font-weight:900;font-size:19px;letter-spacing:-.6px;
+  border:var(--bw) solid var(--ink);border-radius:16px;padding:12px 6px;cursor:pointer;
+  box-shadow:0 5px 0 rgba(34,43,56,.22);transition:transform .08s,box-shadow .08s}
+.ca-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(34,43,56,.22)}
+.ca-btn:focus-visible{outline:3px solid rgba(250,204,21,.7);outline-offset:2px}
+.ca-no{background:#EDF1F7;color:#41505F}
+.ca-yes{background:linear-gradient(180deg,#FFD75E,#F0A81E);color:#3D2F00}
+@media (max-height:700px){                      /* 1024×768처럼 낮은 화면에서도 넘치지 않게 */
+  .ca-stage{height:92px}.ca-sil{width:76px;height:76px}.ca-ball{width:48px;height:48px}
+  #modal-catchask h2{font-size:24px}.ca-sub{font-size:13.5px}
+}
 .modal h3{font-size:20px;margin-bottom:10px;text-align:left;font-weight:900}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:2px dashed #E4E9F1;font-size:14px;font-weight:800}
 .set-row:last-child{border-bottom:none}
@@ -1641,6 +1682,27 @@ body.bf-open #app{filter:blur(3px) saturate(.96)}
     <div id="catch-name"></div>
     <div id="catch-sub"></div>
     <button class="m-btn" id="catch-close">좋아요!</button>
+  </div>
+</div>
+
+<!-- 🎯 v61: 포획 직전 확인 — 100 EXP가 되면 '정말 잡을지' 한 번 더 물어본다.
+     바깥 배경·ESC로는 닫히지 않고, 아래 두 버튼으로만 넘어간다. -->
+<div id="modal-catchask" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ca-title" aria-describedby="ca-sub">
+  <div class="modal ca-modal">
+    <div class="ca-stage">
+      <span class="ca-ball" aria-hidden="true"></span>
+      <img class="ca-sil" id="ca-sil" src="" alt="오늘의 목표 포켓몬 그림자">
+    </div>
+    <h2 id="ca-title">포켓몬을 잡을 준비가 됐니?</h2>
+    <p class="ca-sub" id="ca-sub">100 EXP가 다 모였어요!<br>실수로 눌렀다면 <b>아직이야</b>를 눌러 주세요.</p>
+    <div class="ca-exp">
+      <div class="ca-bar"><i id="ca-fill"></i></div>
+      <b id="ca-num">100 / 100 EXP</b>
+    </div>
+    <div class="ca-btns">
+      <button type="button" class="ca-btn ca-no" id="ca-no">아직이야</button>
+      <button type="button" class="ca-btn ca-yes" id="ca-yes">응! 잡을래!</button>
+    </div>
   </div>
 </div>
 
@@ -2745,6 +2807,98 @@ document.getElementById('catch-close').addEventListener('click',()=>{
   document.getElementById('modal-catch').classList.add('hidden');
 });
 
+/* ── v61: 포획 직전 확인 창 ────────────────────────────────────────────
+   100 EXP(EXP_PER_CATCH)가 되면 곧바로 잡지 않고 "포켓몬을 잡을 준비가 됐니?"를 먼저 묻는다.
+   · 응! 잡을래! → 지금까지의 포획(checkCatch) 그대로 — 도감에 넣고 다음 목표를 뽑는다.
+   · 아직이야   → 실수로 눌렀으므로 그 동작 직전 상태로 되돌린다(할 일 완료·인정·+10점·테스트 EXP 취소).
+   창은 두 버튼으로만 닫힌다(바깥 배경 클릭·ESC 무시).
+   띄우는 동안의 상태(되돌릴 스냅샷)는 S.catchAsk에 같이 저장해 두어, 화면을 잠갔다 오거나
+   앱이 새로 고침되어도 같은 창이 다시 뜨고 '아직이야'도 그대로 되돌릴 수 있게 했다. */
+let catchAsk=null;            /* {snap:{day,manualExp,hasManualExp}, celebrate:boolean} */
+const EXP_SNAPSKIP_KEYS=['catchAsk'];
+function expSnap(){
+  /* 날짜 기록(day)은 할 일·인정·보너스·테스트 EXP·타이머가 모두 들어 있고,
+     +10/-10점은 S.manualExp(누적값)에 있다 — 둘을 함께 담으면 어떤 경로에서 100이 돼도 되돌릴 수 있다. */
+  const d=JSON.parse(JSON.stringify(day(todayKey())));
+  EXP_SNAPSKIP_KEYS.forEach(k=>{delete d[k];});
+  return {day:d,manualExp:S.manualExp,hasManualExp:typeof S.manualExp==='number'};
+}
+function expRestore(snap){
+  if(!snap||!snap.day)return false;
+  S.days[todayKey()]=JSON.parse(JSON.stringify(snap.day));
+  if(snap.hasManualExp&&typeof snap.manualExp==='number')S.manualExp=snap.manualExp;
+  else delete S.manualExp;
+  return true;
+}
+function showCatchAsk(){
+  const p=nextTarget();
+  const sil=document.getElementById('ca-sil');
+  if(sil)sil.src=`assets/pokemon/${p.id}.png`;
+  const pool=Math.max(0,poolExp());
+  const num=document.getElementById('ca-num');
+  if(num)num.textContent=`${Math.min(pool,EXP_PER_CATCH)} / ${EXP_PER_CATCH} EXP`;
+  const fill=document.getElementById('ca-fill');
+  if(fill)fill.style.width=Math.min(100,pool)+'%';
+  const box=document.getElementById('modal-catchask');
+  if(box)box.classList.remove('hidden');
+  const yes=document.getElementById('ca-yes');
+  if(yes&&yes.focus)try{yes.focus({preventScroll:true});}catch(e){}
+}
+function catchAskOf(){
+  if(catchAsk)return catchAsk;
+  const a=S.catchAsk;
+  if(a&&a.snap&&a.date===todayKey())return (catchAsk=a);
+  return null;
+}
+function openCatchAsk(snap,celebrate){
+  catchAsk={snap,celebrate:!!celebrate};
+  S.catchAsk={date:todayKey(),snap,celebrate:!!celebrate};     /* 새로고침·화면 잠금 뒤에도 되살아나게 */
+  save();
+  showCatchAsk();
+}
+function hideCatchAsk(){
+  const box=document.getElementById('modal-catchask');
+  if(box)box.classList.add('hidden');
+}
+/* 100 EXP에 닿았으면 포획 대신 확인 창을 띄우고 true — 부른 쪽은 그 자리에서 멈춘다 */
+function catchGuard(snap,celebrate){
+  if(poolExp()<EXP_PER_CATCH)return false;
+  openCatchAsk(snap,celebrate);
+  return true;
+}
+function cancelCatchAsk(){
+  const ask=catchAskOf();
+  hideCatchAsk();
+  catchAsk=null;delete S.catchAsk;
+  if(ask&&ask.snap)expRestore(ask.snap);
+  save();
+  renderTasks();renderExp();renderProgress();
+  const sm=document.getElementById('modal-settings');
+  if(sm&&!sm.classList.contains('hidden'))renderSettingsMissedTasks();   /* 보호자 설정에서 눌렀다면 인정 칸도 원복 */
+  tickWake();
+  const left=Math.max(0,poolExp());
+  toast(`아직이야! 그대로 되돌렸어요 · 지금 ${left} / ${EXP_PER_CATCH} EXP`);
+}
+function confirmCatchAsk(){
+  const ask=catchAskOf();
+  const celebrate=!!(ask&&ask.celebrate);
+  hideCatchAsk();
+  catchAsk=null;delete S.catchAsk;
+  save();
+  if(celebrate)celebrateRoutineClear();   /* 5개 모두 끝낸 날의 축하 연출은 포획과 함께 */
+  if(!checkCatch()){renderExp();renderTasks();renderProgress();}
+}
+/* 다시 열렸을 때(새로고침·화면 잠금·앱 재실행) 보던 확인 창을 그대로 되살린다 */
+function resumeCatchAsk(){
+  const a=S.catchAsk;
+  if(!a){return;}
+  if(!a.snap||a.date!==todayKey()||poolExp()<EXP_PER_CATCH){delete S.catchAsk;save();return;}
+  catchAsk=a;
+  showCatchAsk();
+}
+document.getElementById('ca-no').addEventListener('click',cancelCatchAsk);
+document.getElementById('ca-yes').addEventListener('click',confirmCatchAsk);
+
 /* ================= 할 일 ================= */
 const TIMER_TASKS_EVE=['eve_eat','eve_shower'];
 function buildTasks(){
@@ -2817,6 +2971,7 @@ function toggleTask(k){
   const list=dayTasks();
   if(!list.some(t=>t.k===k))return;
   if(timerLocked(k)){lockToast(k);return;}      /* v51: 시간이 끝나 잠긴 카드는 완료할 수 없다 */
+  const snap=expSnap();                         /* v61: '아직이야'로 되돌릴 그 터치 직전 상태 */
   const d=day(todayKey());
   const st=curState();
   const wasAllDone=list.every(t=>!!st.tasks[t.k]);      /* v39: 이 터치 전에 이미 다 끝나 있었는지 */
@@ -2839,7 +2994,10 @@ function toggleTask(k){
   if(k==='toilet'&&!isEveMode())wakeOnCardTap();   /* v31: 아침 '화장실' 카드를 누른 그 터치로 화면 유지 바로 켜기 */
   eveWakeReleaseCheck();                       /* 저녁: 식사 완료 1차 · 샤워+두 책 완료 2차 → 그 자리에서 바로 해제 */
   tickWake();                                  /* 쉬는 날: 양치(5번) 체크하면 화면 유지 해제 */
-  if(nowAllDone&&!wasAllDone&&st.tasks[k])celebrateRoutineClear();   /* v39: 마지막 할 일을 끝낸 그 한 번만 */
+  const willCelebrate=!!(nowAllDone&&!wasAllDone&&st.tasks[k]);   /* v39: 마지막 할 일을 끝낸 그 한 번만 */
+  /* v61: 100 EXP가 됐으면 바로 잡지 않고 확인 창을 먼저 — 취소되면 위 스냅샷으로 이 카드를 되돌린다 */
+  if(st.tasks[k]&&catchGuard(snap,willCelebrate))return;
+  if(willCelebrate)celebrateRoutineClear();
   checkCatch();
 }
 function renderTasks(){
@@ -6190,6 +6348,7 @@ function grantMissedTask(k){
   const t=list.find(x=>x.k===k);
   if(!t)return;
   if(st.tasks[k]&&st.inTime[k]){toast(`이미 인정했어요 · ${t.label}`);return;}   /* 이미 인정된 할 일은 그대로 */
+  const snap=expSnap();                /* v61: 포획 확인 창에서 '아직이야'면 이 인정도 취소 */
   const wasLocked=timerLocked(k);      /* v51: 시간이 끝나 잠긴 항목도 보호자가 누르면 완료 +10 EXP */
   st.tasks[k]=true;st.inTime[k]=true;
   pauseTimerForTask(k);            /* 인정받은 할 일의 타이머·음원도 같이 멈춤 */
@@ -6197,7 +6356,8 @@ function grantMissedTask(k){
   const d=day(todayKey());recalcExp(d);save();
   renderTasks();renderExp();renderProgress();renderSettingsMissedTasks();
   tickWake();                       /* 저녁: 밥 먹기·책을 인정하면 화면 유지 조건이 바뀜 */
-  if(!checkCatch())toast(`인정! ${t.label} +${EXP_PER_TASK} EXP`);   /* 포획되면 포획 연출이 먼저 */
+  if(catchGuard(snap))return;       /* v61: 100 EXP면 확인 창이 먼저(취소하면 이 인정도 원복) */
+  toast(`인정! ${t.label} +${EXP_PER_TASK} EXP`);
 }
 function grantAllMissedChecked(){
   const d=day(todayKey()), ev=eveState(todayKey());
@@ -6205,22 +6365,26 @@ function grantAllMissedChecked(){
   const eT=eveTasksFor(todayKey()).filter(t=>ev.tasks[t.k]&&!ev.inTime[t.k]);   /* v48: 쉬는 날 저녁 4가지 */
   const n=mT.length+eT.length;
   if(!n){renderSettingsMissedTasks();return;}
+  const snap=expSnap();               /* v61 */
   mT.forEach(t=>{d.tasks[t.k]=true;d.inTime[t.k]=true;});
   eT.forEach(t=>{ev.tasks[t.k]=true;ev.inTime[t.k]=true;});
   mT.concat(eT).forEach(t=>pauseTimerForTask(t.k));   /* 한꺼번에 인정해도 돌고 있던 타이머는 멈춤 */
   recalcExp(d);save();
   renderTasks();renderExp();renderProgress();renderSettingsMissedTasks();
   tickWake();
-  if(!checkCatch())toast(`${n}개 인정! +${n*EXP_PER_TASK} EXP`);
+  if(catchGuard(snap))return;         /* v61: 100 EXP면 확인 창이 먼저 */
+  toast(`${n}개 인정! +${n*EXP_PER_TASK} EXP`);
 }
 function grantEveBonus(){
   const ev=eveState(todayKey());
   if(!(ev.tasks.eve_eat&&ev.inTime.eve_eat)){toast('먼저 저녁 목록에서 밥 먹기를 인정해 주세요');return;}
   if(ev.bonus.eve_eat){toast('이미 20분 보너스를 인정했어요');return;}
+  const snap=expSnap();               /* v61 */
   ev.bonus.eve_eat=true;
   const d=day(todayKey());recalcExp(d);save();
   renderTasks();renderExp();renderProgress();renderSettingsMissedTasks();
-  if(!checkCatch())toast('⚡ 저녁 밥 먹기 20분 보너스 +10 EXP 인정!');
+  if(catchGuard(snap))return;         /* v61: 100 EXP면 확인 창이 먼저 */
+  toast('⚡ 저녁 밥 먹기 20분 보너스 +10 EXP 인정!');
 }
 /* 쉬는 날 아침 밥 먹기의 20분 보너스 인정 (등원 날은 20분 타이머라 보너스 없음) */
 function grantMorBonus(){
@@ -6229,10 +6393,12 @@ function grantMorBonus(){
   if(!(d.tasks.eat&&d.inTime.eat)){toast('먼저 아침 목록에서 밥 먹기를 인정해 주세요');return;}
   const b=morBonus(d);
   if(b.eat){toast('이미 20분 보너스를 인정했어요');return;}
+  const snap=expSnap();               /* v61 */
   b.eat=true;
   recalcExp(d);save();
   renderTasks();renderExp();renderProgress();renderSettingsMissedTasks();
-  if(!checkCatch())toast('⚡ 아침 밥 먹기 20분 보너스 +10 EXP 인정!');
+  if(catchGuard(snap))return;         /* v61: 100 EXP면 확인 창이 먼저 */
+  toast('⚡ 아침 밥 먹기 20분 보너스 +10 EXP 인정!');
 }
 document.getElementById('btn-grant-checked').addEventListener('click',grantAllMissedChecked);
 document.getElementById('btn-bonus-eve').addEventListener('click',grantEveBonus);
@@ -6256,10 +6422,11 @@ function bumpPoints(delta){
     renderPointsRow();
     return;
   }
+  const snap=expSnap();                       /* v61: '아직이야'로 되돌릴 +10점 직전 상태 */
   S.manualExp=manualExp()+real;
   save();
   renderTasks();renderExp();renderProgress();renderSettingsMissedTasks();
-  if(delta>0&&checkCatch())return;            /* 100을 넘기면 포획 연출이 먼저(창은 그 뒤에) */
+  if(delta>0&&catchGuard(snap))return;        /* 100을 넘기면 확인 창이 먼저 */
   toast(`${real>0?'+':''}${real} EXP · 지금 ${Math.max(0,poolExp())} / ${EXP_PER_CATCH}`);
 }
 function renderPointsRow(){
@@ -6719,15 +6886,19 @@ document.getElementById('btn-song-play').addEventListener('click',()=>{
 document.addEventListener('pointerdown',()=>{if(soundUnlocked){primeForGesture();}tickWake();},{passive:true});
 document.getElementById('btn-test').addEventListener('click',()=>{
   const d=day(todayKey()), st=curState(), list=dayTasks();
+  const snap=expSnap();                 /* v61 */
   list.forEach(t=>{if(!st.tasks[t.k]){st.tasks[t.k]=true;st.inTime[t.k]=true;}});
   recalcExp(d);save();renderTasks();renderExp();renderSettingsMissedTasks();
-  if(!checkCatch())alert(`${isEveMode()?'🌙 저녁':'☀️ 아침'} 루틴 ${list.length}개 완료! +${list.length*EXP_PER_TASK} EXP`);
+  if(catchGuard(snap))return;           /* v61: 100 EXP면 확인 창이 먼저 */
+  alert(`${isEveMode()?'🌙 저녁':'☀️ 아침'} 루틴 ${list.length}개 완료! +${list.length*EXP_PER_TASK} EXP`);
 });
 document.getElementById('btn-exp').addEventListener('click',()=>{
   const d=day(todayKey());
+  const snap=expSnap();                 /* v61 */
   d.testExp=(d.testExp||0)+50;      /* 할 일 EXP와 따로 더해 둔다 — recalcExp가 다시 계산해도 +50이 지워지지 않게 */
   recalcExp(d);save();renderTasks();renderExp();renderSettingsMissedTasks();
-  if(!checkCatch())alert('+50 EXP! (100이 되면 포획 연출이 나와요)');
+  if(catchGuard(snap))return;           /* v61: 100 EXP면 확인 창이 먼저 */
+  alert('+50 EXP! (100이 되면 포획 연출이 나와요)');
 });
 document.getElementById('btn-reset-day').addEventListener('click',()=>{
   if(confirm('오늘 기록(아침·저녁 할 일·EXP·타이머·출발 알림)을 초기화할까요?')){
@@ -7312,6 +7483,7 @@ renderAffirm();          /* 🌱 오늘의 마음 씨앗(v48) */
 renderPartner(true);     /* 💖 내 파트너 포켓몬(v41) */
 updateModeChips();
 loadDoneBuffer();   /* v38: 할 일 완료 효과음을 미리 디코드해 두기(터치 순간 바로 울리도록) */
+resumeCatchAsk();   /* v61: 새로고침·화면 잠금으로 다시 열렸을 때 보던 '포획 직전 확인' 창을 되살린다 */
 initWeather();
 maybeBriefingOnBoot();   /* ☀️ v55: 아침 루틴 시간에 그날 처음 열면 '오늘 하루' 브리핑을 하루 한 번 */
 setInterval(refreshWeather,10*60*1000); /* 10분마다 자동 갱신 */
