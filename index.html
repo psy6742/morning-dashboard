@@ -7364,7 +7364,7 @@ function updateFcStatus(){
     const hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
     badge.textContent='연결됨';badge.classList.add('on');st.classList.add('ok');
     if(FC.empty){
-      st.textContent='연결은 됐는데 이 가족 코드로 저장된 일정이 아직 없어요. 폰의 가족 캘린더 설정에 있는 가족 코드와 같은지 확인해 주세요.';
+      st.textContent='연결은 됐는데 이 가족 코드로 저장된 일정이 아직 없어요. 폰 가족 캘린더 설정의 Worker 주소·가족 코드가 여기와 같은지 확인해 주세요.';
       return;
     }
     st.textContent='연결됨 · 오늘 일정 '+n+'건 · '+hm+'에 받았어요. 가족 캘린더에서 📺 아이 루틴보드에 표시를 켠 일정만 떠요.';
