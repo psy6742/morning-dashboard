@@ -1,4 +1,12 @@
 <!doctype html>
+<!-- v62.1 (2026-11-25): 08:09 출발 노래가 '켜졌는데 소리가 안 나는' 문제(서연 님 11-25 08:09 제보) 수정 —
+     무음으로 먼저 재생한 뒤 unMute()가 iPadOS에서 묵살되면 플레이어는 PLAYING·isMuted()=false로 보고해
+     표시줄만 뜨고 소리가 없는 상태가 남았다. 이제 ① PLAYING 뒤 0.25·0.8·1.5초에 isMuted()·getVolume()을
+     다시 확인하고 무음이면 그 자리에서 unMute()+setVolume(100)을 다시 걸며, ② 1.5초에도 무음이면 노래를
+     **멈추고** 큰 '🎵 소리 켜서 다시 듣기' 배너로 넘긴다(무음인 채로 노래 바만 떠 있지 않게).
+     ③ 재생 중에는 1.5초마다 소리를 지켜보는 감시(최대 40초)를 돌리고, ④ 화면을 한 번 터치하면 그
+     제스처 안에서 소리를 다시 건다(iOS가 unMute()를 받아 주는 유일한 시점) — 멈춰 둔 노래는 처음부터,
+     흐르는 노래는 이어서 소리만 살린다. ⑤ 소리 켠 재생이 0.9초 안에 붙지 않으면 무음 재생으로 넘어간다. -->
 <!-- v62 (2026-11-25): ⚙️ 설정 → ⏰ 시간·휴일에 있던 요일별 일정 입력칸(월~일 7칸)을 없애고,
      가족 캘린더(psy6742/family-calendar Worker)의 '📺 아이 루틴보드에 표시'를 켠 일정을
      ☀️ 오늘 하루 브리핑의 📌 오늘 일정·오늘 챙길 것에 자동으로 띄운다.
@@ -3274,14 +3282,18 @@ let ytPriming=false,ytPrimeTimer=null,ytStartTimer=null;
 /* v59: ytMutedStart = 무음으로 먼저 PLAYING(1)까지 밀어 넣고 그 뒤에 소리를 켜는 중
         ytAwaitTap  = 자동재생이 끝내 막혀 '큰 터치 배너'로 넘어간 상태(효과음은 울리지 않음) */
 let ytMutedStart=false,ytAwaitTap=false,ytPollTimer=null;
-/* v59: ytNeedsSound = 노래는 흐르는데 소리만 안 켜진 상태(pause 없이 unmute가 묵살된 경우)
-        → 멈으면 표시줄을 숨기고 큰 터치 배너로 한 번 눌러 소리를 켜게 한다 */
+/* v59: ytNeedsSound = 노래는 흐르는데 소리만 안 켜진 상태(unmute가 묵살된 경우)
+        v62.1: 그런 노래는 **멈추고** '🎵 소리 켜서 다시 듣기' 배너로 넘긴다 → 화면 터치로 소리 켜고 다시 재생 */
 let ytNeedsSound=false,ytSoundTimer=null;
+/* v62.1: ytSoundWatchTimer = 노래가 흐르는 동안 1.5초마다 소리를 지켜보는 감시 · ytSoundSilentCount = 연속 무음 횟수
+        ytSoundGestureAt = 터치로 소리를 다시 거는 최소 간격(연타로 여러 번 걸지 않게) */
+let ytSoundWatchTimer=null,ytSoundSilentCount=0,ytSoundGestureAt=0;
 /* v59: primeLane = 지금 이 터치로 깨우고 있는 유튜브 플레이어(한 번에 하나만) */
 let primeLane=null;
 function ytClearPrime(){if(ytPrimeTimer){clearTimeout(ytPrimeTimer);ytPrimeTimer=null;}}
 function ytClearPoll(){if(ytPollTimer){clearTimeout(ytPollTimer);ytPollTimer=null;}}
 function ytClearSoundCheck(){if(ytSoundTimer){clearTimeout(ytSoundTimer);ytSoundTimer=null;}}
+function ytClearSoundWatch(){if(ytSoundWatchTimer){clearInterval(ytSoundWatchTimer);ytSoundWatchTimer=null;}ytSoundSilentCount=0;}
 function ytClearStartDelay(){if(ytStartTimer){clearTimeout(ytStartTimer);ytStartTimer=null;}}
 function ytClearFb(){if(ytFbTimer){clearTimeout(ytFbTimer);ytFbTimer=null;}}
 function ytState(){try{return YTP?YTP.getPlayerState():-1;}catch(e){return -1;}}
@@ -3291,7 +3303,7 @@ function setSongBar(on){
   const b=document.getElementById('btn-preview');
   if(b)b.textContent=on?'⏹ 우리는 모두 친구 정지':'🎵 우리는 모두 친구 미리 듣기 / 정지';
 }
-function ytEnded(){ytClearPauseRetry();ytClearPoll();ytClearSoundCheck();ytClearFb();ytWantPlay=false;ytPlaying=false;ytMutedStart=false;ytAwaitTap=false;ytNeedsSound=false;setSongBar(false);releaseWakeHold();}
+function ytEnded(){ytClearPauseRetry();ytClearPoll();ytClearSoundCheck();ytClearSoundWatch();ytClearFb();ytWantPlay=false;ytPlaying=false;ytMutedStart=false;ytAwaitTap=false;ytNeedsSound=false;setSongBar(false);releaseWakeHold();}
 let ytPauseRetry=0,ytPauseTimer=null;
 function ytClearPauseRetry(){if(ytPauseTimer){clearTimeout(ytPauseTimer);ytPauseTimer=null;}ytPauseRetry=0;}
 /* ── 출발 노래 터치 배너 (자동재생이 막혔거나 소리를 아직 안 켰을 때) ── */
@@ -3326,7 +3338,7 @@ function ytCreate(){
               ytAwaitTap=false;                     /* v59: 늦게라도 재생됐으면 배너는 접는다 */
               if(ytMutedStart)ytUnmuteNow();        /* v59: 무음으로 밀어 넣었으면 지금 소리를 켠다 */
               ytClearFb();hideSongPrompt();ytClearPauseRetry();holdWakeForYt();
-              if(!ytSoundTimer)ytScheduleSoundCheck();   /* v59: 소리가 정말 켜졌는지 0.9초 뒤 확인 */
+              ytScheduleSoundCheck();ytStartSoundWatch(); /* v62.1: 0.25·0.8·1.5초에 소리가 정말 켜졌는지 확인 */
             }
             setSongBar(true);
           }else if(e.data===0){
@@ -3431,25 +3443,87 @@ function ytStartMuted(){
 function ytUnmuteNow(){
   if(!ytWantPlay)return;
   ytMutedStart=false;
-  try{YTP.setVolume(100);YTP.unMute();}catch(e){}
+  ytReissueSound();
   ytScheduleSoundCheck();
+  ytStartSoundWatch();
 }
-/* v59: pause 없이 unmute만 삼켜지는 경우(iOS가 조용히 무시)까지 확인한다 —
-   노래가 무음으로 흐르고 있으면 소리만 안 들리므로, 멈으면 표시줄을 숨기고 큰 터치 배너를 띄운다. */
+/* 소리를 거는 한 줄 — unMute()만 부르면 볼륨 0이 남는 경우가 있어 둘 다 건다 */
+function ytReissueSound(){try{YTP.setVolume(100);YTP.unMute();}catch(e){}}
+/* 지금 '무음으로 흐르고 있다'고 확인되는가 — 음소거이거나 볼륨이 0이면 무음 */
+function ytSilent(){
+  try{
+    if(!YTP)return true;
+    if(YTP.isMuted&&YTP.isMuted())return true;
+    if(YTP.getVolume&&YTP.getVolume()<=0)return true;
+  }catch(e){}
+  return false;
+}
+/* ── v62.1: 소리가 정말 나는지 여러 시점에서 확인한다 ─────────────────────
+   서연 님 제보(11-25 08:09): 노래가 켜졌는데(표시줄이 떴는데) 소리가 나지 않았다.
+   iPadOS는 무음 재생은 통과시키고, 재생이 시작된 뒤의 unMute()는 조용히 무시하면서
+   플레이어는 계속 PLAYING(1)·isMuted()=false 로 보고하는 경우가 있다.
+   그래서 0.25·0.8·1.5초 세 시점에서 isMuted()·getVolume()을 다시 보고, 무음이면
+   그 자리에서 unMute()+setVolume(100)을 다시 건 뒤, 끝까지 무음이면 **노래를 멈추고**
+   큰 '🎵 소리 켜서 다시 듣기' 배너로 넘긴다 — 무음인 채로 노래 바만 떠 있는 상태를 남기지 않는다. */
 function ytScheduleSoundCheck(){
   ytClearSoundCheck();
-  ytSoundTimer=setTimeout(()=>{
+  const STEPS=[250,800,1500];
+  let k=0;
+  const step=delay=>{ytSoundTimer=setTimeout(tick,delay);};
+  function tick(){
     ytSoundTimer=null;
     if(!ytWantPlay||ytAwaitTap)return;
-    let muted=false;
-    try{muted=!!(YTP&&YTP.isMuted&&YTP.isMuted());}catch(e){muted=false;}
-    if(muted&&!ytMutedStart){
-      ytNeedsSound=true;setSongBar(false);
-      showSongPrompt('🎵 우리는 모두 친구 재생하기',true);
-    }else if(!muted&&ytNeedsSound){
-      ytNeedsSound=false;hideSongPrompt();if(ytPlaying)setSongBar(true);
+    if(ytState()!==1){                        /* 아직 재생 전 — 판단은 watchStart가 맡는다 */
+      if(k<STEPS.length-1){k++;step(STEPS[k]-STEPS[k-1]);}
+      return;
     }
-  },900);
+    if(ytSilent()){
+      if(k<STEPS.length-1){                   /* 아직은 소리를 한 번 더 걸어 본다 */
+        ytReissueSound();k++;step(STEPS[k]-STEPS[k-1]);return;
+      }
+      ytPauseForSound();return;               /* 1.5초 뒤에도 무음 → 멈추고 큰 배너 */
+    }
+    if(ytNeedsSound){ytNeedsSound=false;hideSongPrompt();if(ytPlaying)setSongBar(true);}
+  }
+  step(STEPS[0]);
+}
+/* 노래가 흐르는 동안(최대 40초) 1.5초마다 소리를 지켜본다 — 중간에 iOS가 오디오 세션을
+   놓아 무음이 되는 경우(화면 잠금·다른 앱)까지 잡는다. 2회 연속 무음이면 배너로 넘긴다. */
+function ytStartSoundWatch(){
+  ytClearSoundWatch();
+  const until=Date.now()+40000;
+  ytSoundWatchTimer=setInterval(()=>{
+    if(!ytWantPlay||ytAwaitTap||Date.now()>until){ytClearSoundWatch();return;}
+    if(ytState()!==1)return;
+    if(ytSilent()){if(++ytSoundSilentCount>=2){ytClearSoundWatch();ytPauseForSound();}}
+    else ytSoundSilentCount=0;
+  },1500);
+}
+/* 무음인 채로 흐르던 노래를 멈추고, 한 번만 누르면 소리 켜고 다시 들려주는 큰 배너로 넘긴다. */
+function ytPauseForSound(){
+  ytClearSoundCheck();ytClearSoundWatch();ytClearPoll();ytClearPauseRetry();ytClearFb();
+  ytPlaying=false;ytMutedStart=false;ytNeedsSound=true;ytAwaitTap=true;
+  setSongBar(false);
+  try{YTP.pauseVideo();}catch(e){}
+  showSongPrompt('🎵 소리 켜서 다시 듣기',true);
+  syncWakeHold();                        /* 기다리는 동안 무음 영상(화면 유지)이 대신 돈다 */
+}
+/* 화면을 한 번 터치했을 때(제스처 안) — iOS가 unMute()를 받아 주는 유일한 시점이라 여기서 소리를 다시 건다.
+   ① 무음이라 멈춰 둔 노래 → 처음부터 소리 켜고 재생
+   ② 소리 없이 흐르는 노래     → 곡은 이어서, setVolume(100)+unMute()만 다시 건다 */
+function ytSoundOnGesture(){
+  if(!ytReady||ytFailed||!YTP)return false;
+  if(!ytWantPlay&&!ytNeedsSound)return false;
+  if(ytNeedsSound||ytAwaitTap){
+    ytAwaitTap=false;ytNeedsSound=false;hideSongPrompt();
+    if(startSong(true)){watchStart();return true;}   /* 이 터치 자체가 제스처 — 소리 켠 재생을 바로 */
+    return false;
+  }
+  if(!ytPlaying)return false;
+  if(Date.now()-ytSoundGestureAt<700)return false;
+  ytSoundGestureAt=Date.now();
+  ytReissueSound();ytScheduleSoundCheck();ytStartSoundWatch();
+  return true;
 }
 /* PAUSED(2) 재시도 — 소리 켠 재생이 막혔으면 무음으로 밀어 넣고, 무음이 멈췄으면 소리를 다시 켠다 */
 function ytRetryStart(){
@@ -3459,7 +3533,7 @@ function ytRetryStart(){
   try{YTP.playVideo();}catch(e){}
 }
 /* 시작한 뒤 3초(150ms 간격) 지켜본다 — 무음으로 시작했으면 PLAYING 즉시 소리를 켜고,
-   1.2초가 지나도 재생이 아니면 전략을 한 번 바꿔 본다. */
+   v62.1: 소리 켠 재생(ytStartLoud)이 0.9초 안에 붙지 않으면 무음 재생으로 전략을 바꿨다가(2.4초에 소리 재시도). */
 function ytWatchBegin(){
   ytClearPoll();
   let waited=0;
@@ -3470,14 +3544,17 @@ function ytWatchBegin(){
     if(s===1){
       if(ytMutedStart)ytUnmuteNow();
       ytPlaying=true;ytAwaitTap=false;hideSongPrompt();setSongBar(true);holdWakeForYt();
-      if(!ytSoundTimer)ytScheduleSoundCheck();
+      ytScheduleSoundCheck();ytStartSoundWatch();
       return;
     }
     waited+=150;
-    if(waited===1200&&!ytStarted()){
-      if(ytMutedStart)ytUnmuteNow();
-      else{holdWakeForYt();ytStartMuted();}
-      try{YTP.playVideo();}catch(e){}
+    if(!ytStarted()){
+      if(waited===900&&!ytMutedStart){        /* v62.1: 소리 켠 재생이 막혔으면 0.9초에 무음으로 밀어 넣는다 */
+        holdWakeForYt();ytStartMuted();
+        try{YTP.playVideo();}catch(e){}
+      }else if(waited===2400&&ytMutedStart){  /* 무음으로도 안 붙으면 소리를 한 번 더 걸어 본다 */
+        ytReissueSound();try{YTP.playVideo();}catch(e){}
+      }
     }
     if(waited>=3000)return;           /* 그 뒤 판단은 watchStart(8초)가 맡는다 */
     ytPollTimer=setTimeout(tick,150);
@@ -3487,21 +3564,23 @@ function ytWatchBegin(){
 /* 자동재생이 끝내 막혔을 때 — 유튜브를 끄지 않고(늦게라도 시작하면 그때 들린다)
    효과음 없이 큰 터치 배너만 띄운다. 효과음은 영상/스크립트 자체가 실패(ytFailed)했을 때만. */
 function songFallback(){
-  ytClearPoll();ytClearPauseRetry();ytClearFb();ytClearSoundCheck();
+  ytClearPoll();ytClearPauseRetry();ytClearFb();ytClearSoundCheck();ytClearSoundWatch();
   ytAwaitTap=true;                    /* 기다리는 동안에는 무음 영상(화면 유지)을 다시 돌린다 */
   ytPlaying=false;ytNeedsSound=false;setSongBar(false);
   if(ytFailed)playChime();            /* 진짜 실패(오프라인·임베드 차단)일 때만 효과음 */
   showSongPrompt('🎵 우리는 모두 친구 재생하기',true);
   syncWakeHold();
 }
-function startSong(){
+function startSong(forceGesture){
   if(!ytReady||ytFailed||!YTP)return false;
   try{
-    ytClearFb();ytClearPauseRetry();ytClearStartDelay();ytClearPoll();ytClearSoundCheck();
+    ytClearFb();ytClearPauseRetry();ytClearStartDelay();ytClearPoll();ytClearSoundCheck();ytClearSoundWatch();
+    /* v62.1: 프라이밍이 채 끝나기 전에 재생을 시작하면, 프라이밍이 남긴 mute()/볼륨 0과 엉킨다 — 먼저 정리 */
+    ytClearPrime();ytPriming=false;if(primeLane==='song')primeLane=null;
     ytWantPlay=true;ytAwaitTap=false;ytNeedsSound=false;
     /* 제스처 안에서 부른 경우(미리 듣기·배너·카드 터치)에는 지연 없이 즉시 — setTimeout은
        iPadOS 제스처 컨텍스트를 끊어 자동재생 차단을 부른다. */
-    const inGesture=ytGestureActive();
+    const inGesture=forceGesture?true:ytGestureActive();
     /* 무음 영상이 실제로 돌고 있었다면, 멈춘 바로 같은 tick에 유튜브를 재생하면
        iPadOS가 오디오 세션을 정리하는 사이 PAUSED(2)로 멈춘다 → 아주 짧게 숨을 고른다. */
     const pausedNow=holdWakeForYt();   /* 무음 영상과 유튜브 소리가 동시에 미디어 세션을 잡지 않게 */
@@ -3775,6 +3854,7 @@ function watchStart(ms){
   ytFbTimer=setTimeout(()=>{
     ytFbTimer=null;
     if(ytStarted())return;                 /* 이미 재생(PLAYING·BUFFERING)이면 배너 없음 */
+    if(ytNeedsSound)return;                /* v62.1: 무음이라 멈춰 둔 노래 — 이미 '소리 켜서 다시 듣기' 배너가 있다 */
     /* v54까지는 여기서 YTP.pauseVideo() + playChime()으로 유튜브를 끄고 효과음으로 넘겼다.
        버퍼링이 길거나 자동재생이 잠갔을 뿐인데 노래를 버린 것이다. */
     songFallback();
@@ -6888,7 +6968,10 @@ document.getElementById('btn-song-play').addEventListener('click',()=>{
   if(ytFailed)playChime();                           /* v59: 진짜 실패일 때만 효과음 */
   showSongPrompt('🎵 우리는 모두 친구 재생하기',true);
 });
-document.addEventListener('pointerdown',()=>{if(soundUnlocked){primeForGesture();}tickWake();},{passive:true});
+document.addEventListener('pointerdown',()=>{if(soundUnlocked){primeForGesture();}
+  /* v62.1: 노래가 흐르는데 소리가 빠졌으면 이 터치(제스처) 안에서 소리를 다시 건다 */
+  try{ytSoundOnGesture();}catch(e){}
+  tickWake();},{passive:true});
 document.getElementById('btn-test').addEventListener('click',()=>{
   const d=day(todayKey()), st=curState(), list=dayTasks();
   const snap=expSnap();                 /* v61 */
