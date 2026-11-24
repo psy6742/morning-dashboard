@@ -1,4 +1,7 @@
 <!doctype html>
+<!-- v60 (2026-11-24): 아이패드에서 화면을 잠갔다 돌아와도 완료 효과음(피카츄)이
+     무음으로 지나가지 않도록 AudioContext를 복구한다 — visibilitychange·첫 터치에서 상태 확인,
+     resume() 완료를 기다린 뒤 재생, 'interrupted' 고착·타임아웃이면 새 AudioContext + <audio> 폴백 -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -3619,8 +3622,9 @@ function primeForGesture(){
 }
 function unlockAudio(){
   try{
-    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
-    if(AC.state==='suspended')AC.resume();
+    if(!AC)AC=acNewCtx();
+    else if(acState(AC)==='interrupted')acRebuild('unlockAudio · interrupted');  /* v60: 화면 잠금 뒤 고착된 컨텍스트 */
+    if(AC&&acState(AC)!=='running')acResume();                                   /* v60: resume() 결과는 acResume가 관리 */
     soundUnlocked=true;S.settings.sound=true;save();updateSoundBtn();
     if(!doneBuf)loadDoneBuffer();        /* v38: 이 터치에서 피카츄 효과음 버퍼도 준비 */
     primeForGesture();                   /* v59: 이 터치에서는 한 플레이어만 */
@@ -4019,20 +4023,115 @@ function playDoneBuffer(ac){
   }
   return true;
 }
+/* ── v60: 화면 잠금 뒤 돌아온 AudioContext 복구 ──────────────────────────────
+   서연 님 제보(11-24): 아이패드에서 물리 버튼으로 화면을 껐다 켜면 완료 버튼을 눌러도
+   피카츄 효과음이 나오지 않고, 앱을 위로 밀어 완전히 닫았다 다시 켜야 소리가 났다.
+   원인: iPadOS는 화면을 잠갔다 돌아오면 AC(AudioContext)를 'suspended' 또는 WebKit 전용
+   'interrupted'로 떨어뜨리는데, v59까지 playDoneSound()는 resume()의 Promise를 기다리지 않고
+   그 자리에서 start()해 소리가 무음으로 지나갔다. 'interrupted'는 기존 인스턴스의 resume()이
+   영영 풀리지 않으므로 그때는 AC를 닫고 새로 만들어야 한다.
+   → 화면 복귀를 표시해 두고, 효과음을 낼 때 실제 'running'을 확인한 뒤 재생하며,
+     안 되면 AC를 새로 만들어 이번 한 번은 <audio>로 반드시 들리게 한다. */
+let acNeedRecover=false;          /* 화면이 가려졌다 돌아옴 → 다음 터치에서 오디오 복구 */
+let acResumeP=null;               /* 진행 중인 resume() Promise(중복 호출 방지) */
+let acRebuildAt=0;                /* 마지막 재생성 시각(연속 터치로 여러 번 닫지 않게) */
+const AC_RESUME_WAIT=150;         /* resume()을 이만큼만 기다린다(넘으면 새 컨텍스트) */
+function acState(ac){try{return (ac&&ac.state)||'none';}catch(e){return 'none';}}
+function acNewCtx(){try{return new (window.AudioContext||window.webkitAudioContext)();}catch(e){return null;}}
+/* 기존 AC를 닫고 새로 만든다. 화면 잠금 뒤 'interrupted'에 걸린 인스턴스는 resume()이
+   풀리지 않아 이 방법만이 소리를 되살린다. doneBuf는 컨텍스트와 무관한 표준 AudioBuffer라
+   그대로 쓸 수 있지만, 구형 WebKit에서 실패하면 재생 실패 시 재디코드한다. */
+function acRebuild(reason){
+  const now=Date.now();
+  if(now-acRebuildAt<1500&&AC)return AC;      /* 연속 터치로 여러 번 닫지 않는다 */
+  acRebuildAt=now;
+  const old=AC;
+  AC=null;
+  if(old&&typeof old.close==='function'){try{old.close();}catch(e){}}
+  doneSrc=null;doneGain=null;                 /* 이전 컨텍스트의 재생 노드는 버린다 */
+  acResumeP=null;acNeedRecover=false;
+  AC=acNewCtx();
+  if(AC&&acState(AC)!=='running')acResume();   /* acResume가 거절도 받아 낸다(처리되지 않은 Promise 방지) */
+  try{console.info('AudioContext 새로 만듦 —',reason,'→',acState(AC));}catch(e){}
+  return AC;
+}
+/* resume()은 한 번만 걸고 그 Promise를 돌려준다(구형 사파리는 undefined를 돌려줄 수 있다) */
+function acResume(){
+  if(!AC)AC=acNewCtx();
+  if(!AC)return Promise.resolve(false);
+  if(acState(AC)==='running')return Promise.resolve(true);
+  if(acResumeP)return acResumeP;
+  let p;
+  try{p=AC.resume();}catch(e){return Promise.resolve(false);}
+  acResumeP=Promise.resolve(p).then(()=>{acResumeP=null;return acState(AC)==='running';},
+                                 ()=>{acResumeP=null;return false;});
+  return acResumeP;
+}
+/* resume()이 ms 안에 'running'까지 가는지. 'interrupted'는 기다리지 않고 바로 실패로 본다. */
+function acRunningWithin(ms){
+  if(acState(AC)==='running')return Promise.resolve(true);
+  if(acState(AC)==='interrupted')return Promise.resolve(false);   /* WebKit은 풀리지 않는다 */
+  const limit=Math.max(40,ms||AC_RESUME_WAIT);
+  let timer=null;
+  return Promise.race([
+    acResume(),
+    new Promise(res=>{timer=setTimeout(()=>res(acState(AC)==='running'),limit);})
+  ]).then(ok=>{if(timer)clearTimeout(timer);return !!ok||acState(AC)==='running';},
+          ()=>{if(timer)clearTimeout(timer);return acState(AC)==='running';});
+}
+/* 화면 복귀(hidden → visible)와 첫 터치에서 오디오를 되살린다 */
+function acRecover(reason){
+  if(!AC){acNeedRecover=true;return;}
+  const st=acState(AC);
+  if(st==='running'){acNeedRecover=false;return;}
+  if(st==='interrupted'){acRebuild(reason+' · interrupted');return;}
+  acResume().then(ok=>{if(ok)acNeedRecover=false;},()=>{});
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){acNeedRecover=true;return;}   /* 화면 잠금·앱 전환 */
+  acRecover('화면 복귀');
+});
+document.addEventListener('pointerdown',()=>{if(acNeedRecover||acState(AC)!=='running')acRecover('첫 터치');},{passive:true});
+/* 이번 한 번만 예전 <audio>로 폴백(버퍼를 아직 못 쓰거나 컨텍스트가 안 살아났을 때) */
+function playDoneAudio(){
+  const a=doneAudio();
+  if(!a)return false;
+  try{a.pause();a.currentTime=0;}catch(e){}
+  try{const p=a.play();if(p&&p.catch)p.catch(()=>{});return true;}catch(e){return false;}
+}
+let doneFbSeq=0;                  /* 늦게 끝난 복구가 뒤 터치의 소리를 덮지 않게 하는 순번 */
 function playDoneSound(){
   if(!soundUnlocked){                       /* 명시적 음소거 상태는 없음 → 이 터치로 소리를 켠다 */
     if(!unlockAudio())return;               /* 브라우저가 막으면 조용히 넘어간다 */
   }
   const ac=doneAC();
-  if(ac){
-    try{if(ac.state!=='running')ac.resume();}catch(e){}
-    if(doneBuf){if(playDoneBuffer(ac))return;}   /* 준비됐으면 다른 영상·유튜브와 섞여 재생 */
-    else loadDoneBuffer();                           /* 아직이면 이 터치에 디코드를 걸어 두고 */
+  if(!ac){playDoneAudio();return;}
+  const st=acState(ac);
+  if(st==='running'){                       /* 살아 있으면 곧바로 Web Audio로(다른 영상·유튜브와 섞여 재생) */
+    if(doneBuf&&playDoneBuffer(ac))return;
+    if(doneBuf)doneBuf=null;                /* v60: 이전 컨텍스트의 버퍼가 안 먹으면 다시 디코드 */
+    loadDoneBuffer();
+    playDoneAudio();                        /* 버퍼를 아직 못 쓰면 이번 한 번 <audio>로 */
+    return;
   }
-  const a=doneAudio();                      /* 이번 한 번만 예전 <audio>로 폴백 */
-  if(!a)return;
-  try{a.pause();a.currentTime=0;}catch(e){}
-  try{const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}
+  /* v60: 멈춰 있는 컨텍스트 그대로 start()하면 소리가 무음으로 지나간다.
+     resume()이 끝나기를 기다렸다가 재생하고, 150ms 안에 'running'이 안 되면
+     AC를 새로 만든 뒤 이번 한 번은 <audio>로 반드시 들리게 한다. */
+  const seq=++doneFbSeq;
+  acRunningWithin(AC_RESUME_WAIT).then(ok=>{
+    if(seq!==doneFbSeq)return;              /* 그 사이 또 눌렀으면 그 터치가 소리를 낸다 */
+    if(ok&&AC){
+      acNeedRecover=false;
+      if(doneBuf&&playDoneBuffer(AC))return;
+      if(doneBuf)doneBuf=null;                 /* 이전 컨텍스트 버퍼가 안 먹으면 재디코드 */
+      loadDoneBuffer();
+      if(!doneBuf)playDoneAudio();             /* 버퍼가 아직/실패 → 이번 한 번 <audio> */
+      return;
+    }
+    acRebuild('완료 효과음 · resume 지연('+st+')');
+    playDoneAudio();                        /* v60: 이번 1회는 <audio>로 확실히 */
+    if(!doneBuf)loadDoneBuffer();           /* 새 컨텍스트에서 다음번을 위해 다시 준비 */
+  });
 }
 
 /* 출발 노래는 '출발 1분 전'(기본 08:09)에 울립니다 (하루 1회, 노래 시각부터 2시간 안).
