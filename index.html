@@ -7703,7 +7703,7 @@ function gcSync(force){
         throw new Error('worker:'+code);      /* Worker가 알려 준 이유를 상태 문구로 살린다 */
       }
       GC.events=gcPickEvents(j.events);
-      GC.date=(typeof j.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(j.date))?j.date:today;
+      GC.date=today;             /* 우리가 요청한 그 날짜(KST 오늘)의 일정이다 — 응답의 date는 참고만 */
       GC.at=Date.now();GC.ok=true;GC.loading=false;GC.err='';
       gcSaveCache();
       if(briefOpen)fillBrief();
