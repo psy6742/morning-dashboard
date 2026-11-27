@@ -1,4 +1,9 @@
 <!doctype html>
+<!-- v67.1 (2026-11-28): **아침·저녁 '밥 먹기'와 저녁 '샤워하기' 그림을 한 단계 더 작게**(서연 님 실기기 요청).
+     `.task[data-k="eat"]`·`.task[data-k="eve_eat"]`·`.task[data-k="eve_shower"]`의 `.task-img`만
+     폭 78%·height:auto·object-fit:contain(1180은 최대 172px, 1024×768은 146px)으로 줄였다 — 사진이 카드 폭을
+     다 채우면 위아래가 잘리고 타이머·`⚡ 20분 이내 +10 보너스` 배지와 부딪혀 답답했기 때문. 그림을 자르지 않고
+     통째로 보여 주어 카드 위·그림·타이머·라벨 사이에 여백이 생기고, 다른 루틴 카드·띠·버튼은 그대로다. -->
 <!-- v67 (2026-11-27): ① **저녁 루틴 진행 바 오른쪽 버튼을 `🌙 내일 하루`로** — 밤·노을 톤 보라 버튼을 누르면
      `#modal-ndm`(머리 제목도 `🌙 내일 하루`)이 열린다. 일정이 0건이어도 내일 날짜·날씨·등원/쉬는 날·일정 없음 안내가
      보이고(연결 전엔 연결 안내), 띠 오른쪽의 `자세히 보기 ›` 버튼과 그 점선은 없앴다(띠 전체를 누르면 열린다).
@@ -404,6 +409,18 @@ body.eve4 #weather-card{width:calc((100% - 27px)/4*2 + 9px)}
 @media (max-height:800px){ .task .task-img{max-height:206px} }
 /* 우유 마시기: 일러스트가 카드 정가운데에 오도록(그림 자체도 주제 중심으로 잘라 둠) */
 .task[data-k="milk"] .task-img{object-fit:cover;object-position:center center}
+/* v67.1: 아침·저녁 '밥 먹기' · 저녁 '샤워하기' 그림만 한 단계 더 작게 — 타이머·20분 보너스 배지가 있는 카드라
+   그림이 카드 폭을 다 채우면 세로가 답답하고 위아래가 잘렸다. 폭을 78%로 줄이고
+   height:auto + object-fit:contain 으로 사진을 자르지 않고 통째로 작게 보여 준다(여백은 흰 배경이라 이어져 보인다). */
+.task[data-k="eat"] .task-img,
+.task[data-k="eve_eat"] .task-img,
+.task[data-k="eve_shower"] .task-img{flex:0 1 auto;width:78%;height:auto;aspect-ratio:1/1;max-height:172px;object-fit:contain;
+  object-position:center center;margin:3px auto 5px}
+@media (max-height:800px){
+  .task[data-k="eat"] .task-img,
+  .task[data-k="eve_eat"] .task-img,
+  .task[data-k="eve_shower"] .task-img{max-height:146px}
+}
 .task .t-label{flex:0 0 auto;font-size:17px;font-weight:900;text-align:center;line-height:1.15;padding:4px 0 2px;letter-spacing:-.4px}
 /* 아침 공부 카드: 제목 아래에 그날의 공부 목록(요일별) */
 .task[data-k="study"]{padding-bottom:10px}
