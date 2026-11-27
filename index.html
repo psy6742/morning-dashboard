@@ -7636,6 +7636,13 @@ function gcCfg(){
   const g=(S.settings&&S.settings.googleCal&&typeof S.settings.googleCal==='object'&&!Array.isArray(S.settings.googleCal))?S.settings.googleCal:{};
   const url=gcCleanUrl(g.url);
   if(g.url!==url){S.settings.googleCal={url};save();}
+  /* v65: v62의 옛 연동 설정(가족 코드·Worker 주소)은 이제 쓰지 않는다 — 남아 있으면 지워서
+     백업 JSON에도 다시 담기지 않게 한다(이름을 직접 쓰지 않고 키 모양으로 찾는다). */
+  let legacy=false;
+  Object.keys(S.settings).forEach(k=>{
+    if(/^familycal$/i.test(k)){delete S.settings[k];legacy=true;}
+  });
+  if(legacy)save();
 })();
 function gcShort(s,n){s=String(s==null?'':s).replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n-1)+'…':s;}
 /* Worker가 준 time('HH:MM' 또는 '')을 안전한 'HH:MM'으로 — 이상한 값은 빈 글자(종일처럼 제목만) */
