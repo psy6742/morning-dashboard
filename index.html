@@ -1,4 +1,11 @@
 <!doctype html>
+<!-- v66.1 (2026-11-27): 식사 타이머 응원 알림음(cheerChime)이 **아이패드에서 5분 경과 시 무음**이 되던 문제 수정.
+     ① CHEER_VOICES 게인을 약 2배로(triangle .24 · square .06 · 옥타브 sine .05).
+     ② 같은 음계(G5-B5-D6-G6)를 합성한 짧은 WAV를 런타임에 한 번만 만들어 data URI로 <audio>(cheerAudio)에 물림 —
+        '밥 먹기 ▶ 시작'·소리 켜기 터치에서 muted 재생으로 조용히 프라이밍(cheerPrime).
+     ③ cheerChime: AC running → Web Audio 12노드 / interrupted → acRebuild 후 <audio> /
+        suspended → 150ms resume 대기(acRunningWithin) 뒤 되면 Web Audio, 아니면 <audio> / AC 없음 → <audio>.
+     ④ soundUnlocked가 꺼져 있어도 사용자가 명시적으로 끄지 않았으면(S.settings.sound!==false) 울린다. UI 변경 없음. -->
 <!-- v65 (2026-11-27): v62의 연동(가족 코드·‘루틴보드 표시’ 방식)을 통째로 걷어내고, ☀️ 오늘 하루의 📌 오늘 일정을
      **구글 캘린더 한 개**로 채운다. ⚙️ 설정 → ⏰ 시간·휴일에 '📅 구글 캘린더 연동' 칸을 두고,
      구글 캘린더의 비공개(.ics) 주소를 중계하는 Cloudflare Worker(google-calendar-worker.js) 주소를
@@ -3568,6 +3575,9 @@ function timerAct(k,act){
       buzzOk=false;stopBuzz();
     }else{
       t.running=true;t.since=Date.now();t.ran=true;buzzOk=false;stopBuzz();primeBuzz();
+      /* v66.1: '밥 먹기 ▶ 시작' 터치 안에서 응원 알림음 <audio>를 프라이밍해 두면
+         AC가 5분 뒤 suspended/interrupted가 되어도 Web Audio 폴백으로 소리가 난다. */
+      if(k==='eat'||k==='eve_eat'){try{if(soundUnlocked||S.settings.sound)cheerPrime();}catch(e){}}
       if(t.left>=total-1)cheerReset(t);      /* v64: 처음부터 새로 시작 → 응원 시점도 처음부터 */
     }
   }else if(act==='reset'){
@@ -3664,11 +3674,85 @@ function cheerModalOpen(){
 /* v64.1: 2번 반짝 게임풍 팡파레 — G5 - B5 - D6 - G6(784·987.8·1174.7·1568Hz).
    주음 triangle + 살짝 얹은 square + 옥타브 위 sine 으로 밝은 게임 사운드 질감. */
 const CHEER_NOTES=[[784.0,0.00,0.16],[987.8,0.10,0.16],[1174.7,0.20,0.16],[1568.0,0.31,0.62]];
-const CHEER_VOICES=[['triangle',0.13,1],['square',0.032,1],['sine',0.028,2]];
-function cheerChime(){
-  if(!soundUnlocked||!AC)return;               /* 소리를 켠 뒤에만, 복구 중이어도 오류 없이 */
+const CHEER_VOICES=[['triangle',0.24,1],['square',0.06,1],['sine',0.05,2]];   /* v66.1: 약 2배 또렷하게 */
+/* ── v66.1: iPadOS에서 5분 넘게 타이머가 흐르면 응원 알림음이 무음이 되는 문제 ──────
+   원인: 5분이 지나면 iPadOS가 AC(AudioContext)를 'suspended'(화면 유지 무음 영상과 대기할 때는
+   'interrupted')로 떨어뜨리는데, v64.1은 resume()을 부르기만 하고 기다리지 않은 채 그 자리에서
+   start()해 소리가 무음으로 지나갔다.
+   → 같은 음계·음색을 합성한 짧은 WAV를 한 번만 만들어 <audio>(cheerAudio)에 물려 두고,
+     Web Audio가 안 살아나면 이쪽으로 반드시 울린다. 아이패드가 '터치 없는 재생'을 허용하도록
+     소리를 켜는 터치·'밥 먹기 ▶ 시작' 터치 안에서 조용히(muted) 한 번 재생해 프라이밍해 둔다. */
+const CHEER_WAV_SR=22050;                      /* 1.0초 남짓 · 22.05kHz 모노 16비트 */
+let cheerSnd=null,cheerWavUri=null,cheerFbSeq=0;
+function cheerSndUri(){
+  if(cheerWavUri)return cheerWavUri;
+  const sr=CHEER_WAV_SR,last=CHEER_NOTES[CHEER_NOTES.length-1];
+  const n=Math.ceil((last[1]+last[2]+0.06)*sr);
+  const mix=new Float32Array(n);
+  CHEER_NOTES.forEach(([fq,dt,d])=>{
+    const s0=Math.round(dt*sr),len=Math.round(d*sr),span=Math.max(0.001,d-0.01);
+    CHEER_VOICES.forEach(([type,peak,mul])=>{
+      for(let i=0;i<len&&s0+i<n;i++){
+        const t=i/sr,ph=2*Math.PI*fq*mul*t;
+        const v=type==='triangle'?(2/Math.PI)*Math.asin(Math.sin(ph))
+               :(type==='square'?(Math.sin(ph)>=0?1:-1):Math.sin(ph));
+        const env=t<0.01?peak*(t/0.01)
+               :peak*Math.pow(0.001/peak,Math.min(1,(t-0.01)/span));
+        mix[s0+i]+=v*env;
+      }
+    });
+  });
+  const bytes=44+n*2,ab=new ArrayBuffer(bytes),dv=new DataView(ab);
+  const wr=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i));};
+  wr(0,'RIFF');dv.setUint32(4,bytes-8,true);wr(8,'WAVE');wr(12,'fmt ');
+  dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+  dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);
+  wr(36,'data');dv.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){
+    const v=Math.max(-1,Math.min(1,mix[i]));
+    dv.setInt16(44+i*2,Math.round(v*32767),true);
+  }
+  const u8=new Uint8Array(ab);
+  let bin='';
+  for(let i=0;i<u8.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
+  cheerWavUri='data:audio/wav;base64,'+btoa(bin);
+  return cheerWavUri;
+}
+function cheerAudio(){                          /* 한 번만 만드는 <audio> 싱글턴(폴백 전용) */
+  if(cheerSnd)return cheerSnd;
   try{
-    if(AC.state==='suspended'&&AC.resume)AC.resume();
+    const a=document.createElement('audio');
+    a.preload='auto';a.setAttribute('playsinline','');
+    a.src=cheerSndUri();
+    cheerSnd=a;
+  }catch(e){cheerSnd=null;}
+  return cheerSnd;
+}
+/* 터치 안에서 조용히 한 번 재생 → 5분 뒤 터치 없는 타이머에서도 iPadOS가 재생을 허용한다 */
+function cheerPrime(){
+  const a=cheerAudio();
+  if(!a)return false;
+  const stop=()=>{try{a.pause();a.currentTime=0;}catch(e){}try{a.muted=false;}catch(e){}};
+  try{
+    a.muted=true;
+    try{a.currentTime=0;}catch(e){}
+    const p=a.play();
+    if(p&&p.then)p.then(stop,stop);else setTimeout(stop,80);
+    return true;
+  }catch(e){try{a.muted=false;}catch(_){}return false;}
+}
+function cheerPlayAudio(){                      /* 폴백: Web Audio가 안 살아났을 때 */
+  const a=cheerAudio();
+  if(!a)return false;
+  try{
+    a.muted=false;try{a.volume=1;}catch(e){}
+    try{a.currentTime=0;}catch(e){}
+    const p=a.play();if(p&&p.catch)p.catch(()=>{});
+    return true;
+  }catch(e){return false;}
+}
+function cheerPlayWebAudio(){
+  try{
     const t0=AC.currentTime;
     CHEER_NOTES.forEach(([fq,dt,d])=>{
       CHEER_VOICES.forEach(([type,peak,mul])=>{
@@ -3681,7 +3765,29 @@ function cheerChime(){
         o.start(s);o.stop(s+d+0.02);
       });
     });
-  }catch(e){}
+    return true;
+  }catch(e){return false;}
+}
+function cheerChime(){
+  /* 소리: soundUnlocked가 꺼져 있어도 사용자가 명시적으로 끄지 않았으면(S.settings.sound!==false) 울린다 */
+  let on=soundUnlocked;
+  if(!on){try{on=S.settings.sound!==false;}catch(e){on=true;}}
+  if(!on)return;
+  if(!AC){cheerPlayAudio();return;}                       /* 컨텍스트가 없으면 <audio>로 */
+  const st=acState(AC);
+  if(st==='running'){cheerPlayWebAudio();return;}         /* 살아 있으면 곧바로 Web Audio */
+  if(st==='interrupted'){                                 /* WebKit은 이 인스턴스의 resume()이 풀리지 않는다 */
+    acRebuild('cheerChime · interrupted');
+    cheerPlayAudio();
+    return;
+  }
+  /* suspended: 150ms만 기다렸다가 'running'이 되면 Web Audio, 아니면 <audio> 폴백 */
+  const seq=++cheerFbSeq;
+  acRunningWithin(AC_RESUME_WAIT).then(ok=>{
+    if(seq!==cheerFbSeq)return;
+    if(ok&&AC&&acState(AC)==='running'){cheerPlayWebAudio();return;}
+    cheerPlayAudio();
+  });
 }
 /* 그 시점이 되었는지 — 맞으면 한 번만 띄우고, 화면이 오래 잠겨 지나간 시점은 늦게 띄우지 않고 표시만 해 둔다 */
 function cheerTick(k,left){
@@ -4443,6 +4549,7 @@ function unlockAudio(){
     else if(acState(AC)==='interrupted')acRebuild('unlockAudio · interrupted');  /* v60: 화면 잠금 뒤 고착된 컨텍스트 */
     if(AC&&acState(AC)!=='running')acResume();                                   /* v60: resume() 결과는 acResume가 관리 */
     soundUnlocked=true;S.settings.sound=true;save();updateSoundBtn();
+    try{cheerPrime();}catch(e){}         /* v66.1: 응원 알림음 <audio>도 이 터치에서 프라이밍 */
     if(!doneBuf)loadDoneBuffer();        /* v38: 이 터치에서 피카츄 효과음 버퍼도 준비 */
     primeForGesture();                   /* v59: 이 터치에서는 한 플레이어만 */
     try{wakeOnGesture();}catch(e){}       /* 소리 켜는 터치도 제스처 → 화면 유지 재시도 */
