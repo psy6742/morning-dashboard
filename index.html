@@ -1,4 +1,12 @@
 <!doctype html>
+<!-- v67 (2026-11-27): ① **저녁 루틴 진행 바 오른쪽 버튼을 `🌙 내일 하루`로** — 밤·노을 톤 보라 버튼을 누르면
+     `#modal-ndm`(머리 제목도 `🌙 내일 하루`)이 열린다. 일정이 0건이어도 내일 날짜·날씨·등원/쉬는 날·일정 없음 안내가
+     보이고(연결 전엔 연결 안내), 띠 오른쪽의 `자세히 보기 ›` 버튼과 그 점선은 없앴다(띠 전체를 누르면 열린다).
+     ② **아침 루틴에도 같은 자리에 `📅 오늘 일정` 한 줄 띠** — 저녁 띠와 같은 모양·같은 47px에 해·하늘빛 파스텔,
+     오늘 날짜(`11/27 금`)와 칩(종일 제목 / `HH:MM 제목`, 최대 3개 + `+N 더`), 0건이면 `특별한 일정 없어요`.
+     아침 띠를 누르면 `☀️ 오늘 하루` 브리핑이 열리고, 아침 버튼은 기존 `☀️ 오늘 하루` 그대로다.
+     ③ 띠가 카드 세로를 차지하므로 **루틴 카드 그림을 한 단계 작게**(1180은 max-height 310→254px,
+     1024×768은 206px) — 카드 위·그림·타이머/버튼·아래 라벨 사이에 여백이 생긴다. -->
 <!-- v66.1 (2026-11-27): 식사 타이머 응원 알림음(cheerChime)이 **아이패드에서 5분 경과 시 무음**이 되던 문제 수정.
      ① CHEER_VOICES 게인을 약 2배로(triangle .24 · square .06 · 옥타브 sine .05).
      ② 같은 음계(G5-B5-D6-G6)를 합성한 짧은 WAV를 런타임에 한 번만 만들어 data URI로 <audio>(cheerAudio)에 물림 —
@@ -351,6 +359,11 @@ body.eve4 #weather-card{width:calc((100% - 27px)/4*2 + 9px)}
   box-shadow:0 3px 0 rgba(34,43,56,.24),0 0 0 3px rgba(255,229,138,.40);transition:transform .1s,box-shadow .1s}
 .bf-main-btn .em{font-size:14px;line-height:1;filter:drop-shadow(0 2px 1px rgba(34,43,56,.18))}
 .bf-main-btn:active{transform:translateY(3px);box-shadow:0 0 0 3px rgba(255,229,138,.40)}
+/* 🌙 v67: 저녁 루틴에선 같은 버튼이 '🌙 내일 하루' — 노을·밤 톤 보라로 바뀐다 */
+.bf-main-btn.night{color:#FFF8E6;background:linear-gradient(180deg,#B9A2F2,#7E5BD6);
+  box-shadow:0 3px 0 rgba(40,28,80,.40),0 0 0 3px rgba(178,150,240,.44)}
+.bf-main-btn.night .em{filter:drop-shadow(0 1px 2px rgba(28,18,54,.40)) drop-shadow(0 0 5px rgba(255,236,178,.75))}
+.bf-main-btn.night:active{box-shadow:0 0 0 3px rgba(178,150,240,.44)}
 .set-date{font-family:inherit;font-size:12px;padding:2px 5px;border:2px solid var(--ink);border-radius:8px;font-weight:800}
 .vac-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}
 .chip-list .set-sub{font-size:10.5px;line-height:1.25}
@@ -384,8 +397,11 @@ body.eve4 #weather-card{width:calc((100% - 27px)/4*2 + 9px)}
 .poke-mini::after{content:"";position:absolute;left:9px;top:8px;width:8px;height:6px;border-radius:50%;
   background:rgba(255,255,255,.55);transform:rotate(-25deg)}
 .task.active .poke-mini{display:block}
-.task .task-img{flex:1 1 auto;min-height:0;width:100%;max-height:310px;height:100%;object-fit:cover;object-position:center 45%;pointer-events:none;
+.task .task-img{flex:1 1 auto;min-height:0;width:100%;max-height:254px;height:100%;object-fit:cover;object-position:center 45%;pointer-events:none;
   mix-blend-mode:multiply}
+/* v67: 아침·저녁 모두 일정 띠가 들어와 카드 세로가 줄었으니 그림도 한 단계 작게 —
+   카드 위·그림·타이머/버튼·아래 라벨 사이에 숨 쉴 여백이 생긴다 */
+@media (max-height:800px){ .task .task-img{max-height:206px} }
 /* 우유 마시기: 일러스트가 카드 정가운데에 오도록(그림 자체도 주제 중심으로 잘라 둠) */
 .task[data-k="milk"] .task-img{object-fit:cover;object-position:center center}
 .task .t-label{flex:0 0 auto;font-size:17px;font-weight:900;text-align:center;line-height:1.15;padding:4px 0 2px;letter-spacing:-.4px}
@@ -1715,9 +1731,10 @@ body.bf-open #app{filter:blur(3px) saturate(.96)}
 
 
 /* ═══════════════════════════════════════════════════════════════
-   v66: 🌙 저녁 루틴 '내일 일정' 한 줄 띠(#nd-band) + 🌙 내일 미리보기(#modal-ndm)
-   · 띠: 저녁 루틴(16:00~23:59) + 구글 캘린더 연결일 때만, 취침 진행 바 바로 아래 한 줄
-   · 띠를 누르면 내일 미리보기(내일 일정 전체 · 내일 등원/쉬는 날 · 내일 날씨)가 열린다
+   v67: 아침 '📅 오늘 일정' · 저녁 '🌙 내일 일정' 한 줄 띠(#nd-band) + 🌙 내일 하루(#modal-ndm)
+   · 띠는 진행 바 바로 아래 같은 자리 — 아침엔 오늘 일정(해·하늘빛), 저녁엔 내일 일정(밤·노을)
+   · 구글 캘린더 Worker 주소가 있을 때만. 오른쪽 '자세히 보기'는 없앴고, 띠를 누르면 열린다
+     (아침 → ☀️ 오늘 하루 · 저녁 → 🌙 내일 하루)
    ═══════════════════════════════════════════════════════════════ */
 
 /* ── 한 줄 예고 띠 ───────────────────────────────────────────── */
@@ -1751,18 +1768,30 @@ body.bf-open #app{filter:blur(3px) saturate(.96)}
 #nd-band .nd-ev i{font-style:normal;font-size:11.5px;font-weight:900;letter-spacing:-.2px;color:#6B4E9E;
   background:#EFE7FF;border:1.5px solid #C6B4EE;border-radius:99px;padding:0 6px 1px;line-height:1.5}
 #nd-band .nd-ev i.ad{color:#8A5A00;background:#FFF0C9;border-color:#E7C86B}
-/* 일정과 '자세히 보기' 사이를 잇는 점선 — 빈 가운데가 일부러 놓은 여백처럼 보이게 */
-#nd-band .nd-lead{flex:1 1 auto;min-width:26px;align-self:center;height:0;margin:0 13px;
-  border-top:2px dotted rgba(255,240,214,.34)}
-#nd-band .nd-more{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;
-  font-size:13.5px;font-weight:900;color:#FFF7E6;letter-spacing:-.4px;white-space:nowrap;
-  background:rgba(255,255,255,.19);border:2px solid rgba(255,244,224,.60);border-radius:99px;padding:2px 10px 3px}
-#nd-band .nd-more b{font-size:16px;line-height:1;transform:translateY(-.5px)}
+/* v67: '자세히 보기 ›' 버튼은 없앴다 — 띠 전체를 눌러 연다(오른쪽은 비워 두어 칩이 길게 보인다) */
 /* 일정이 없을 때 / 받아 오는 중 — 띠는 그대로 두고 가운데 글자만 바뀐다 */
 #nd-band .nd-none{flex:0 1 auto;min-width:0;font-size:14.5px;font-weight:900;color:#FFE9C4;
   letter-spacing:-.5px;white-space:nowrap;text-shadow:0 1px 2px rgba(20,12,40,.35)}
 #nd-band .nd-wait{flex:0 1 auto;min-width:0;font-size:14px;font-weight:900;color:#E4D8F5;
   letter-spacing:-.5px;white-space:nowrap;opacity:.9}
+
+/* ── v67: 아침 루틴의 '📅 오늘 일정' — 같은 자리·같은 모양, 해·하늘빛 파스텔로만 바꾼다 ── */
+#nd-band.am{background:linear-gradient(96deg,#FFF0BA 0%,#FFE49E 26%,#FFD5A2 52%,#CFE9FB 78%,#A8DCF8 100%);
+  box-shadow:0 4px 0 rgba(34,43,56,.20),0 8px 16px rgba(70,105,150,.16),inset 0 0 0 2px rgba(255,255,255,.55)}
+/* 밤하늘 별 대신 아침의 작은 구름 — 글자를 가리지 않게 오른쪽 끝에만 옅게 */
+#nd-band.am::after{background-image:radial-gradient(ellipse 26px 9px at 22% 62%,rgba(255,255,255,.92) 0 99%,transparent 100%),
+                   radial-gradient(ellipse 20px 8px at 38% 74%,rgba(255,255,255,.82) 0 99%,transparent 100%),
+                   radial-gradient(ellipse 30px 10px at 68% 44%,rgba(255,255,255,.78) 0 99%,transparent 100%),
+                   radial-gradient(ellipse 22px 8px at 84% 64%,rgba(255,255,255,.70) 0 99%,transparent 100%)}
+#nd-band.am .nd-ic{background:#FFFDF4;box-shadow:0 2px 0 rgba(120,85,20,.24),inset 0 -2px 0 rgba(240,190,90,.30)}
+#nd-band.am .nd-tt{color:#5C3B00;text-shadow:0 1px 2px rgba(255,255,255,.80)}
+#nd-band.am .nd-date{color:#5E3D00;background:rgba(255,255,255,.64);border-color:rgba(255,255,255,.94);
+  text-shadow:0 1px 1px rgba(255,255,255,.70)}
+#nd-band.am .nd-date b{color:#7A4E00}
+#nd-band.am .nd-rule{border-left-color:rgba(140,100,30,.32)}
+#nd-band.am .nd-none{color:#6A4600;text-shadow:0 1px 2px rgba(255,255,255,.70)}
+#nd-band.am .nd-wait{color:#6B5730;text-shadow:0 1px 2px rgba(255,255,255,.60)}
+#nd-band.am .nd-ev{box-shadow:0 2px 0 rgba(90,60,20,.22)}
 /* 도감·센터 전체 화면에서는 진행 바와 함께 띠도 접는다 */
 body.dex-open #nd-band{display:none}
 
@@ -1812,6 +1841,8 @@ body.ndm-open #app{filter:blur(3px) saturate(.94)}
 .ndm .bf-sched .tm{font-size:16px}
 .ndm .bf-sched .tm.all{background:#FFF1CC;border-color:#C79A2E;color:#6B4400;font-size:13.5px;padding:1px 8px}
 .ndm .bf-sched-more{font-size:12.5px}
+/* v67: 내일 일정이 0건이거나 아직 확인 중일 때 그 자리에 한 줄로 알린다 */
+.ndm .bf-sched-row.info .wh{color:#5A4A80;font-weight:900}
 
 /* 🌤️ 내일 날씨 한 줄 */
 .ndm .ndm-wx{display:flex;align-items:center;gap:9px;background:linear-gradient(180deg,#F2F8FF,#E6F1FF);
@@ -1948,8 +1979,9 @@ body.ndm-open #app{filter:blur(3px) saturate(.94)}
     </div>
   </section>
 
-  <!-- 🌙 v66: 저녁 루틴에만 뜨는 '내일 일정' 한 줄 예고 띠 (구글 캘린더 연결 · 저녁 모드일 때) -->
-  <section id="nd-band" class="hidden" role="button" tabindex="0" aria-label="내일 일정 자세히 보기"></section>
+  <!-- 📅 v67: 진행 바 바로 아래 한 줄 띠 — 아침엔 '오늘 일정'(해·하늘빛), 저녁엔 '내일 일정'(밤·노을)
+       구글 캘린더 연결 · 띠를 누르면 아침은 ☀️ 오늘 하루, 저녁은 🌙 내일 하루가 열린다 -->
+  <section id="nd-band" class="hidden" role="button" tabindex="0" aria-label="오늘 일정"></section>
 
   <!-- 할 일 -->
   <main id="view-dash"></main>
@@ -2408,12 +2440,12 @@ body.ndm-open #app{filter:blur(3px) saturate(.94)}
 </div>
 
 
-<!-- 🌙 v66: 내일 미리보기 — 저녁 띠(#nd-band)를 눌렀을 때만 열린다 (저절로 뜨지 않음) -->
+<!-- 🌙 v67: 내일 하루(내일 미리보기) — 저녁 띠 또는 진행 바 오른쪽 🌙 내일 하루 버튼으로만 열린다 (저절로 뜨지 않음) -->
 <div id="modal-ndm" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ndm-title">
   <div class="bf-modal ndm">
     <div class="ndm-head">
       <span class="ndm-moon" aria-hidden="true">🌙</span>
-      <span class="ndm-title" id="ndm-title">내일 미리보기</span>
+      <span class="ndm-title" id="ndm-title">내일 하루</span>
       <span class="ndm-date"><b id="ndm-date"></b> <i id="ndm-dow"></i></span>
       <div class="bf-badges">
         <span class="bf-badge mode" id="ndm-mode">🎒 내일은 등원 날</span>
@@ -3903,6 +3935,18 @@ function syncModeChrome(){
     const tx=back.querySelector('.dt')||back;
     tx.textContent=curMode==='pm'?'🌙 저녁 할 일':'☀️ 아침 할 일';
   }
+  /* v67: 진행 바 오른쪽 버튼 — 아침엔 ☀️ 오늘 하루(브리핑), 저녁엔 🌙 내일 하루(내일 미리보기) */
+  const mb=document.getElementById('btn-brief-main');
+  if(mb){
+    const eve=curMode==='pm';
+    const em=mb.querySelector('.em'), tx=mb.querySelector('.tx');
+    if(em)em.textContent=eve?'🌙':'☀️';
+    if(tx)tx.textContent=eve?'내일 하루':'오늘 하루';
+    mb.classList.toggle('night',eve);
+    mb.title=eve?'내일 미리보기(내일 하루) 열기':'오늘 아침 브리핑 열기';
+    mb.setAttribute('aria-label',eve?'🌙 내일 하루 미리보기 열기':'☀️ 오늘 하루 브리핑 열기');
+  }
+  renderDayBand();      /* v67: 띠도 모드에 맞춰 오늘 일정/내일 일정으로 바꾼다 */
   renderAffirm();          /* v40: 모드가 바뀌면 마음 씨앗도 바로 아침/저녁 문장으로 */
 }
 function applyMode(force){
@@ -3910,7 +3954,7 @@ function applyMode(force){
   if(m===curMode&&!force)return false;
   curMode=m;
   syncModeChrome();
-  renderNextday();                /* v66: 저녁이면 띠를 보이고 아침이면 숨긴다 */
+  renderDayBand();                /* v67: 띠도 모드에 맞춰 오늘 일정/내일 일정으로 */
   buildTasks();renderTasks();renderProgress();renderExp();
   updateModeChips();
   tickWake();                     /* 16:00·19:00을 넘길 때 바로 화면 유지 조건을 다시 본다 */
@@ -7991,12 +8035,12 @@ function gcReset(){
 /* Worker에서 오늘 일정을 받아 온다 — 성공하면 캐시를 새로 쓰고, 실패하면 오늘 캐시를 그대로 쓴다 */
 function gcSync(force){
   const cfg=gcCfg();
-  if(!cfg.url){GC.events=[];GC.date='';GC.at=0;GC.ok=false;GC.err='';updateGcStatus();return Promise.resolve(false);}
+  if(!cfg.url){GC.events=[];GC.date='';GC.at=0;GC.ok=false;GC.err='';updateGcStatus();renderDayBand();return Promise.resolve(false);}
   if(!force&&GC.ok&&GC.at&&Date.now()-GC.at<60000)return Promise.resolve(true);   /* 방금 받았으면 그대로 */
   if(GC.loading&&GC.promise)return GC.promise;
   gctSync(force);          /* v66: 오늘과 함께 내일 일정도 받아 온다(자체 1분 제한) */
   const want=cfg.url, today=todayKey();
-  GC.loading=true;GC.err='';updateGcStatus();
+  GC.loading=true;GC.err='';updateGcStatus();renderDayBand();   /* v67: 아침 띠 '일정 확인 중…' */
   let ctrl=null,tid=0;
   try{
     if(typeof AbortController!=='undefined'){ctrl=new AbortController();tid=setTimeout(()=>{try{ctrl.abort();}catch(e){}},9000);}
@@ -8015,6 +8059,7 @@ function gcSync(force){
       gcSaveCache();
       if(briefOpen)fillBrief();
       updateGcStatus();
+      renderDayBand();          /* v67: 아침 띠를 받은 오늘 일정으로 바로 그린다 */
       return true;
     })
     .catch(e=>{
@@ -8024,6 +8069,7 @@ function gcSync(force){
       if(!GC.events.length)gcLoadCache();      /* 캐시는 오늘 날짜일 때만 들어온다 */
       if(briefOpen)fillBrief();
       updateGcStatus();
+      renderDayBand();
       return false;
     });
   GC.promise.then(()=>{try{clearTimeout(tid);}catch(e){}});
@@ -8115,13 +8161,15 @@ function updateGcStatus(){
 })();
 
 
-/* ══════════════ v66: 🌙 저녁 루틴 '내일 일정' 한 줄 띠 ══════════════
-   · 저녁 루틴(16:00~23:59) + 구글 캘린더 Worker 주소가 있을 때만, 취침 진행 바 바로 아래에 한 줄 띠.
-   · Worker 는 GET {worker}/today?date=YYYY-MM-DD 로 아무 날짜나 주므로 **내일 날짜**로 그대로 부른다(Worker 수정 없음).
-     받아 둔 것은 종류별 캐시(morningDashboard.googleCalTomorrow.v1)에 내일 날짜와 함께 넣고,
-     연결에 실패하면 '내일 날짜'일 때만 그 캐시를 쓴다.
-   · 띠 오른쪽 '자세히 보기 ›'를 누르면 내일 미리보기(내일 일정 전체 · 내일 등원/쉬는 날 · 내일 날씨 ·
-     잘 시간까지 남은 시간)가 열린다. 저절로 뜨는 팝업은 없다 — 누를 때만. */
+/* ══════════════ v67: 한 줄 띠 — 아침 '📅 오늘 일정' · 저녁 '🌙 내일 일정' ══════════════
+   · 띠는 진행 바 바로 아래 같은 자리. 저녁(16:00~23:59)이면 **내일** 일정, 아침(00:00~15:59)이면
+     **오늘** 일정을 같은 모양으로 보여 주고 색만 밤·노을(저녁) / 해·하늘빛(아침)으로 바꾼다.
+   · 구글 캘린더 Worker 주소가 있을 때만 뜨고, 일정이 0건이면 '특별한 일정 없어요'.
+   · v67: 오른쪽 '자세히 보기 ›' 버튼은 없앴다 — 띠 전체를 누르면 아침은 ☀️ 오늘 하루,
+     저녁은 🌙 내일 하루(내일 일정 전체 · 내일 등원/쉬는 날 · 내일 날씨 · 잘 시간까지 남은 시간)가 열린다.
+   · Worker 는 GET {worker}/today?date=YYYY-MM-DD 로 아무 날짜나 주므로 내일은 **내일 날짜**로 그대로 부른다.
+     받아 둔 것은 종류별 캐시(오늘 morningDashboard.googleCal.v1 · 내일 morningDashboard.googleCalTomorrow.v1)에
+     날짜와 함께 넣고, 연결에 실패하면 그 날짜일 때만 캐시를 쓴다. 저절로 뜨는 팝업은 없다 — 누를 때만. */
 const GCT_CACHE_KEY='morningDashboard.googleCalTomorrow.v1';
 const NDW_CACHE_KEY='morningDashboard.tomorrowWeather.v1';
 const GCT={events:[],date:'',at:0,ok:false,loading:false,err:'',promise:null};
@@ -8133,12 +8181,23 @@ function tomorrowKey(){return todayKey(tomorrowDay());}
 function ndHasData(){return !!GCT.date&&GCT.date===tomorrowKey();}
 function ndEvents(){return ndHasData()?(GCT.events||[]):[];}
 function ndEl(id){return document.getElementById(id);}
-/* 띠의 상태 — off(숨김) · wait(받아 오는 중) · none(내일 일정 0건) · ev(일정 있음) */
+/* v67: 아침 띠는 '오늘 일정'(📅 v65 구글 캘린더 Worker)을 쓴다 — 날짜가 오늘일 때만 */
+function amHasData(){return !!GC.date&&GC.date===todayKey();}
+function amEvents(){return amHasData()?(GC.events||[]):[];}
+/* 지금 모드의 띠 데이터 — 저녁이면 내일, 아침이면 오늘 */
+function bandData(){
+  return isEveMode()
+    ? {evs:ndEvents(),has:ndHasData(),loading:!!GCT.loading}
+    : {evs:amEvents(),has:amHasData(),loading:!!GC.loading};
+}
+function bandEvents(){return bandData().evs;}
+/* 띠의 상태 — off(숨김) · wait(받아 오는 중) · none(일정 0건) · ev(일정 있음) */
 function ndState(){
   const cfg=gcCfg();
-  if(!cfg.url||!isEveMode())return 'off';
-  if(ndHasData())return ndEvents().length?'ev':'none';
-  return GCT.loading?'wait':'off';
+  if(!cfg.url)return 'off';
+  const d=bandData();
+  if(d.has)return d.evs.length?'ev':'none';
+  return d.loading?'wait':'off';
 }
 
 /* ── 내일 일정: 받아 둔 것 · 받아 오기 ───────────────────────── */
@@ -8160,19 +8219,19 @@ function gctSaveCache(){
 function gctReset(){
   GCT.events=[];GCT.date='';GCT.at=0;GCT.ok=false;GCT.err='';GCT.loading=false;GCT.promise=null;
   try{localStorage.removeItem(GCT_CACHE_KEY);}catch(e){}
-  renderNextday();
+  renderDayBand();
 }
 function gctSync(force){
   const cfg=gcCfg();
   if(!cfg.url){
     GCT.events=[];GCT.date='';GCT.at=0;GCT.ok=false;GCT.err='';GCT.loading=false;GCT.promise=null;
-    renderNextday();return Promise.resolve(false);
+    renderDayBand();return Promise.resolve(false);
   }
   if(!force&&GCT.ok&&GCT.at&&Date.now()-GCT.at<60000)return Promise.resolve(true);   /* 방금 받았으면 그대로 */
   if(GCT.loading&&GCT.promise)return GCT.promise;
   const want=cfg.url, tmr=tomorrowKey();
   GCT.loading=true;GCT.err='';
-  renderNextday();
+  renderDayBand();
   let ctrl=null,tid=0;
   try{
     if(typeof AbortController!=='undefined'){ctrl=new AbortController();tid=setTimeout(()=>{try{ctrl.abort();}catch(e){}},9000);}
@@ -8188,7 +8247,7 @@ function gctSync(force){
       GCT.events=gcPickEvents(j.events);
       GCT.date=tmr;               /* 우리가 요청한 그 날짜(KST 내일)의 일정이다 */
       GCT.at=Date.now();GCT.ok=true;GCT.loading=false;GCT.err='';
-      gctSaveCache();renderNextday();
+      gctSaveCache();renderDayBand();
       if(ndmOpen)fillNextday();
       return true;
     })
@@ -8197,7 +8256,7 @@ function gctSync(force){
       GCT.loading=false;GCT.ok=false;
       GCT.err=(e&&e.name==='AbortError')?'timeout':String((e&&e.message)||e||'network');
       if(!ndHasData())gctLoadCache();   /* 캐시는 '내일 날짜'일 때만 들어온다 */
-      renderNextday();
+      renderDayBand();
       return false;
     });
   GCT.promise.then(()=>{try{clearTimeout(tid);}catch(e){}});
@@ -8272,7 +8331,7 @@ function fitNdChips(){
   if(!band||band.dataset.act!=='1')return;
   const box=band.querySelector('.nd-evs');
   if(!box)return;
-  const evs=ndEvents();
+  const evs=bandEvents();
   if(!evs.length)return;
   const over=()=>box.scrollWidth>box.clientWidth+1;
   let n=Math.min(3,evs.length),cut=null,guard=0;
@@ -8288,42 +8347,45 @@ function fitNdChips(){
     while(over()&&c>4&&guard++<40){c-=2;cut=c;draw();}
   }
 }
-function renderNextday(){
+function renderDayBand(){
   const band=ndEl('nd-band');
   if(!band)return;
+  const am=!isEveMode();
   const st=ndState();
-  const evs=ndEvents();
-  const key=st+'§'+GCT.date+'§'+evs.map(e=>(e.allDay?'A':'T'+e.time)+e.title).join('|');
+  const evs=bandEvents();
+  const key=(am?'am':'pm')+'§'+st+'§'+todayKey()+'§'+evs.map(e=>(e.allDay?'A':'T'+e.time)+e.title).join('|');
   if(band.dataset.k===key)return;
   band.dataset.k=key;
+  band.classList.toggle('am',am);
   if(st==='off'){
     band.classList.add('hidden');band.innerHTML='';band.dataset.act='';
     band.setAttribute('tabindex','-1');
     return;
   }
-  const d=tomorrowDay();
+  /* 날짜 — 아침은 오늘, 저녁은 내일 */
+  const d=am?new Date():tomorrowDay();
   const md=(d.getMonth()+1)+'/'+d.getDate(), dw=WEEK[d.getDay()];
-  const act=(st==='ev');
+  const name=am?'오늘':'내일';
+  /* v67: '자세히 보기' 없이 띠 전체가 버튼 — 일정이 있거나 0건이어도 눌러서 여는 건 같다 */
+  const act=(st==='ev'||st==='none');
   let mid='';
   if(st==='ev')mid='<span class="nd-evs"></span>';
   else if(st==='none')mid='<span class="nd-none">특별한 일정 없어요</span>';
   else mid='<span class="nd-wait">일정 확인 중…</span>';
   band.innerHTML=
     '<span class="nd-ic" aria-hidden="true">📅</span>'+
-    '<span class="nd-tt">내일 일정</span>'+
+    '<span class="nd-tt">'+name+' 일정</span>'+
     '<span class="nd-date">'+md+' <b>'+dw+'</b></span>'+
     '<span class="nd-rule" aria-hidden="true"></span>'+
-    mid+
-    '<span class="nd-lead" aria-hidden="true"></span>'+
-    (act?'<span class="nd-more">자세히 보기 <b aria-hidden="true">›</b></span>':'');
+    mid;
   band.dataset.act=act?'1':'';
   band.classList.toggle('nd-off',!act);
   band.classList.remove('hidden');
   band.setAttribute('tabindex',act?'0':'-1');
   band.setAttribute('role',act?'button':'group');
   band.setAttribute('aria-label',act
-    ? '내일 일정 '+evs.length+'건 · '+evs.map(e=>(e.allDay?'종일 ':e.time+' ')+(e.title||'일정')).join(', ')
-    : (st==='none'?'내일은 특별한 일정이 없어요':'내일 일정 확인 중'));
+    ? name+' 일정 '+evs.length+'건 · '+evs.map(e=>(e.allDay?'종일 ':e.time+' ')+(e.title||'일정')).join(', ')
+    : (st==='none'?(name+'은 특별한 일정이 없어요'):(name+' 일정 확인 중')));
   if(act)fitNdChips();
 }
 
@@ -8375,6 +8437,8 @@ function fillNextday(){
   const box=ndEl('modal-ndm');
   if(!box||box.classList.contains('hidden'))return;
   const d=tomorrowDay(), k=tomorrowKey(), evs=ndEvents();
+  const cfg=gcCfg();
+  const loaded=ndHasData();
   ndEl('ndm-date').textContent=(d.getMonth()+1)+'월 '+d.getDate()+'일';
   ndEl('ndm-dow').textContent=BF_DOW[d.getDay()];
   const rest=restInfo(k).rest;
@@ -8399,14 +8463,22 @@ function fillNextday(){
   const pool=Math.max(0,Math.min(EXP_PER_CATCH,Math.round(poolExp())));
   ndEl('ndm-exp-num').textContent=pool;
   ndEl('ndm-exp-bar').style.width=pool+'%';
-  /* 말풍선 */
-  ndEl('ndm-say').innerHTML=evs.length
-    ? '내일 일정이 있어! 미리 챙기고 <b>일찍 자자</b> 🌙'
-    : '내일은 <b>특별한 일정이 없어</b> — 마음 편히 쉬고 일찍 자자 🌙';
-  ndEl('ndm-say-s').textContent=evs.length
-    ? '내일 일정 '+evs.length+'개 · 미리 챙겨 두면 아침이 편해요'
-    : '내일은 챙길 일정이 없어요';
-  /* 📌 내일 일정 */
+  /* 말풍선 — 일정 0건·확인 중·연결 전도 자연스럽게 안내한다 (v67) */
+  if(evs.length){
+    ndEl('ndm-say').innerHTML='내일 일정이 있어! 미리 챙기고 <b>일찍 자자</b> 🌙';
+    ndEl('ndm-say-s').textContent='내일 일정 '+evs.length+'개 · 미리 챙겨 두면 아침이 편해요';
+  }else if(!cfg.url){
+    ndEl('ndm-say').innerHTML='내일 일정은 <b>구글 캘린더</b>를 연결하면 저절로 보여 🌙';
+    ndEl('ndm-say-s').textContent='⚙️ 설정 → ⏰ 시간·휴일에서 구글 캘린더를 연결할 수 있어요';
+  }else if(!loaded){
+    ndEl('ndm-say').innerHTML=GCT.loading?'내일 일정을 <b>확인하고 있어</b> — 잠시만 기다려 줘 🌙'
+                                         :'내일 일정을 <b>확인하지 못했어</b> — 잠시 뒤 다시 열어 봐 🌙';
+    ndEl('ndm-say-s').textContent=GCT.loading?'구글 캘린더에서 내일 일정을 받아 오는 중이에요':'구글 캘린더 연결을 확인해 주세요';
+  }else{
+    ndEl('ndm-say').innerHTML='내일은 <b>특별한 일정이 없어</b> — 마음 편히 쉬고 일찍 자자 🌙';
+    ndEl('ndm-say-s').textContent='내일은 챙길 일정이 없어요';
+  }
+  /* 📌 내일 일정 — 없으면 그 자리에 한 줄로 알린다 */
   const list=ndEl('ndm-sched-list');
   if(evs.length){
     list.innerHTML=evs.slice(0,4).map(e=>
@@ -8415,7 +8487,9 @@ function fillNextday(){
       '<span class="wh">'+escHtml(e.title||'일정')+'</span></div>').join('')+
       (evs.length>4?'<div class="bf-sched-more">… 외 '+(evs.length-4)+'개 더</div>':'');
   }else{
-    list.innerHTML='<div class="bf-sched-row"><span class="wh">특별한 일정 없어요</span></div>';
+    const msg=!cfg.url?'구글 캘린더를 연결하면 내일 일정이 저절로 떠요'
+            :(!loaded?(GCT.loading?'내일 일정 확인 중…':'내일 일정을 확인하지 못했어요'):'특별한 일정 없어요');
+    list.innerHTML='<div class="bf-sched-row info"><span class="wh">'+escHtml(msg)+'</span></div>';
   }
   /* 🌤️ 내일 날씨 한 줄 */
   const wi=ndwInfo();
@@ -8435,7 +8509,8 @@ function fillNextday(){
 }
 function openNextday(){
   const box=ndEl('modal-ndm');
-  if(!box||ndState()!=='ev')return;
+  if(!box)return;
+  /* v67: 일정이 0건이거나 아직 받아 오는 중이어도 열린다 — 날짜·날씨·등원/쉬는 날은 늘 보여 준다 */
   ndmOpen=true;
   box.classList.remove('hidden');
   document.body.classList.add('ndm-open');
@@ -8450,13 +8525,18 @@ function closeNextday(){
   document.body.classList.remove('ndm-open');
   ndmOpen=false;
 }
+/* v67: 띠를 누르면 — 아침은 ☀️ 오늘 하루, 저녁은 🌙 내일 하루 */
+function openBand(){
+  if(isEveMode())openNextday();
+  else openBriefing();
+}
 (function bindNextday(){
   const band=ndEl('nd-band');
   if(band){
-    band.addEventListener('click',()=>{if(band.dataset.act==='1')openNextday();});
+    band.addEventListener('click',()=>{if(band.dataset.act==='1')openBand();});
     band.addEventListener('keydown',e=>{
       if(band.dataset.act!=='1')return;
-      if(e.key==='Enter'||e.key===' '){e.preventDefault();openNextday();}
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();openBand();}
     });
   }
   const ok=ndEl('ndm-ok');
@@ -8811,8 +8891,10 @@ function maybeBriefingOnBoot(){
   if(!bfEl('modal-brief').classList.contains('hidden'))return;
   openBriefing();
 }
-/* ☀️ v63 시안 B: 메인 화면 '오늘 하루' 버튼 — 아침·저녁·쉬는 날 언제든 브리핑을 연다 */
-document.getElementById('btn-brief-main').addEventListener('click',()=>openBriefing());
+/* ☀️/🌙 v67: 진행 바 오른쪽 버튼 — 아침은 ☀️ 오늘 하루 브리핑, 저녁은 🌙 내일 하루 미리보기 */
+document.getElementById('btn-brief-main').addEventListener('click',()=>{
+  if(isEveMode())openNextday();else openBriefing();
+});
 document.getElementById('bf-ok').addEventListener('click',closeBriefing);
 document.getElementById('modal-brief').addEventListener('click',e=>{
   if(e.target===document.getElementById('modal-brief'))closeBriefing();   /* 바깥을 누르면 닫기 */
@@ -8851,7 +8933,7 @@ resumeCatchAsk();   /* v61: 새로고침·화면 잠금으로 다시 열렸을 �
 initWeather();
 gcLoadCache();           /* 📅 v65: 지난번에 받아 둔 오늘 일정으로 먼저 그리고(연결 실패 대비) */
 ndwLoadCache();          /* 🌙 v66: 받아 둔 내일 날씨 */
-renderNextday();         /* 🌙 v66: 저녁 루틴이면 내일 일정 띠를 먼저 그린다 */
+renderDayBand();         /* 🌙 v66: 저녁 루틴이면 내일 일정 띠를 먼저 그린다 */
 gcSync();                /* 📅 v65: 구글 캘린더 Worker에서 오늘 일정 받아 오기 (주소가 있을 때) + 내일 일정 */
 if(isEveMode())ndwSync();   /* 🌙 v66: 저녁이면 내일 날씨를 미리 받아 둔다 */
 setInterval(()=>gcSync(),10*60*1000);   /* 📅 v65: 10분마다 오늘 일정도 새로 받아 온다 */
