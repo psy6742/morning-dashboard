@@ -1,4 +1,6 @@
 <!doctype html>
+<!-- v64.1 (2026-11-27): 식사 타이머 파트너 응원 알림음을 '2번 반짝 게임풍 팡파레'(G5-B5-D6-G6,
+     triangle+square+옥타브 sine)로 교체(cheerChime). UI 변경 없음. -->
 <!-- v63 (2026-11-25): 서연 님이 확정한 시안 B·시안 1·하원 시간 설정을 그대로 넣었다.
      ① 메인 화면 진행 바 오른쪽(🎒 오늘은 등원 날 위)에 ☀️ '오늘 하루' 버튼 — 아침·저녁·쉬는 날
         언제든 openBriefing()으로 브리핑을 연다(아침 자동 팝업은 그대로).
@@ -3475,18 +3477,25 @@ function cheerModalOpen(){
   for(let i=0;i<list.length;i++)if(!list[i].classList.contains('hidden'))return true;
   return false;
 }
+/* v64.1: 2번 반짝 게임풍 팡파레 — G5 - B5 - D6 - G6(784·987.8·1174.7·1568Hz).
+   주음 triangle + 살짝 얹은 square + 옥타브 위 sine 으로 밝은 게임 사운드 질감. */
+const CHEER_NOTES=[[784.0,0.00,0.16],[987.8,0.10,0.16],[1174.7,0.20,0.16],[1568.0,0.31,0.62]];
+const CHEER_VOICES=[['triangle',0.13,1],['square',0.032,1],['sine',0.028,2]];
 function cheerChime(){
   if(!soundUnlocked||!AC)return;               /* 소리를 켠 뒤에만, 복구 중이어도 오류 없이 */
   try{
     if(AC.state==='suspended'&&AC.resume)AC.resume();
     const t0=AC.currentTime;
-    [[988,0],[1319,0.14],[1568,0.30]].forEach(([fq,dt])=>{
-      const o=AC.createOscillator(),g=AC.createGain();
-      o.type='triangle';o.frequency.value=fq;
-      o.connect(g);g.connect(AC.destination);
-      g.gain.setValueAtTime(0,t0+dt);g.gain.linearRampToValueAtTime(.14,t0+dt+.02);
-      g.gain.exponentialRampToValueAtTime(.001,t0+dt+.34);
-      o.start(t0+dt);o.stop(t0+dt+.36);
+    CHEER_NOTES.forEach(([fq,dt,d])=>{
+      CHEER_VOICES.forEach(([type,peak,mul])=>{
+        const o=AC.createOscillator(),g=AC.createGain(),s=t0+dt;
+        o.type=type;o.frequency.value=fq*mul;
+        o.connect(g);g.connect(AC.destination);
+        g.gain.setValueAtTime(0,s);
+        g.gain.linearRampToValueAtTime(peak,s+0.01);
+        g.gain.exponentialRampToValueAtTime(0.001,s+d);
+        o.start(s);o.stop(s+d+0.02);
+      });
     });
   }catch(e){}
 }
