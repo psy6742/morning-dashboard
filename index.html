@@ -1603,6 +1603,107 @@ body.bf-open #app{filter:blur(3px) saturate(.96)}
   .bf-ok{font-size:20px;padding:9px 26px 10px}
 }
 
+/* ══════════ v64: 밥 먹기 타이머 파트너 응원 팝업 ══════════
+   화면 가운데에 파트너 포켓몬이 말풍선으로 응원하고 20초 뒤 저절로 사라진다.
+   z-index 48 — 설정(50)·포획 확인(65)·배틀(70)·도감 카드(75)보다 아래라
+   그 창들이 열려 있으면 팝업이 그 위를 덮지 않고, 그 회차는 건너뛴다. */
+#mc-overlay{position:fixed;inset:0;z-index:48;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(120% 92% at 50% 44%, rgba(184,230,254,.10) 0%, rgba(20,30,44,.30) 76%);
+  animation:mcFade .22s ease-out}
+@keyframes mcFade{from{opacity:0}to{opacity:1}}
+#mc-overlay .mc-card{position:relative;width:640px;max-width:calc(100vw - 40px);
+  background:linear-gradient(180deg,#FFFFFF 0%,#FFFCF1 62%,#FFF6DA 100%);
+  border:4px solid var(--ink);border-radius:30px;padding:16px 22px 14px;
+  box-shadow:0 0 0 8px rgba(184,230,254,.60), 0 14px 0 rgba(34,43,56,.20), 0 26px 44px rgba(20,30,44,.34);
+  animation:mcPop .42s cubic-bezier(.18,1.5,.42,1) both}
+@keyframes mcPop{0%{transform:scale(.72) translateY(14px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+#mc-overlay .mc-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#mc-overlay .mc-tag{display:inline-flex;align-items:center;gap:5px;font-weight:900;font-size:13px;letter-spacing:-.4px;
+  background:var(--yellow-l);color:#6b4f06;border:2.5px solid var(--ink);border-radius:99px;padding:2px 11px;
+  box-shadow:0 3px 0 rgba(34,43,56,.16)}
+#mc-overlay .mc-tag.cheer{background:#FFE3EF;color:#A3245A}
+#mc-overlay .mc-close{position:absolute;top:10px;right:12px;width:34px;height:34px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-family:inherit;font-size:17px;font-weight:900;
+  color:#6F7885;background:#F1F4F8;border:2.5px solid #B9C2CE;cursor:pointer;box-shadow:0 3px 0 rgba(34,43,56,.12)}
+#mc-overlay .mc-close:active{transform:translateY(2px);box-shadow:none}
+#mc-overlay .mc-stage{display:flex;align-items:center;gap:16px}
+#mc-overlay .mc-hero{position:relative;flex:0 0 auto;width:184px;display:flex;flex-direction:column;align-items:center;gap:4px}
+#mc-overlay .mc-halo{position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:166px;height:166px;border-radius:50%;
+  background:radial-gradient(circle at 50% 38%, #FFFBDF 0%, #FFF3B8 58%, #FFE98F 100%);
+  border:3px solid rgba(34,43,56,.14);
+  box-shadow:inset 0 -6px 0 rgba(224,178,40,.16), 0 4px 0 rgba(34,43,56,.06)}
+#mc-overlay .mc-hero img{position:relative;width:150px;height:150px;object-fit:contain;z-index:1;
+  filter:drop-shadow(0 5px 4px rgba(34,43,56,.22));animation:mcBob 2.4s ease-in-out infinite}
+@keyframes mcBob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-7px) rotate(1.5deg)}}
+#mc-overlay .mc-name{position:relative;z-index:1;display:flex;align-items:center;gap:5px;font-weight:900;font-size:15px;letter-spacing:-.4px}
+#mc-overlay .mc-name .bf-partner{position:static}
+#mc-overlay .mc-spark{position:absolute;font-size:19px;line-height:1;z-index:2;animation:mcSpark 1.8s ease-in-out infinite}
+#mc-overlay .mc-spark.s1{left:6px;top:14px}
+#mc-overlay .mc-spark.s2{right:4px;top:40px;animation-delay:.5s}
+#mc-overlay .mc-spark.s3{left:18px;bottom:38px;animation-delay:.9s}
+@keyframes mcSpark{0%,100%{transform:scale(.86) rotate(-6deg);opacity:.75}50%{transform:scale(1.12) rotate(6deg);opacity:1}}
+#mc-overlay .mc-bubble{position:relative;flex:1 1 auto;min-width:0;min-height:150px;display:flex;flex-direction:column;
+  justify-content:center;background:#fff;border:3.5px solid var(--ink);border-radius:22px;
+  padding:14px 18px 13px;box-shadow:0 5px 0 rgba(34,43,56,.13)}
+#mc-overlay .mc-bubble::before,#mc-overlay .mc-bubble::after{content:"";position:absolute;top:52px;width:0;height:0;border-style:solid}
+#mc-overlay .mc-bubble::before{left:-22px;border-width:11px 20px 11px 0;border-color:transparent var(--ink) transparent transparent;margin-top:-11px}
+#mc-overlay .mc-bubble::after{left:-15px;border-width:8px 15px 8px 0;border-color:transparent #fff transparent transparent;margin-top:-8px}
+#mc-overlay .mc-say{font-size:26px;font-weight:900;line-height:1.34;letter-spacing:-1.1px;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+#mc-overlay .mc-sub{margin-top:2px;font-size:15px;font-weight:900;line-height:1.35;letter-spacing:-.5px;color:var(--ink-soft);word-break:keep-all}
+#mc-overlay .mc-sub b{color:#9A5B00;background:var(--yellow-l);border-radius:7px;padding:0 4px}
+#mc-overlay .mc-sub.urgent{color:#B23A18}
+#mc-overlay .mc-sub.bonus{color:#8A5A00}
+#mc-overlay .mc-foot{display:flex;align-items:center;gap:9px;margin-top:13px}
+#mc-overlay .mc-left{display:inline-flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);border-radius:16px;
+  padding:3px 13px 4px 11px;box-shadow:0 4px 0 rgba(34,43,56,.16)}
+#mc-overlay .mc-left .lb{font-size:13px;font-weight:900;color:#1d5cad;letter-spacing:-.5px}
+#mc-overlay .mc-left .tm{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.5px;color:#1B6B2E;line-height:1.05}
+#mc-overlay .mc-left.hot{border-color:#8E2A0E;background:#FFF1E8}
+#mc-overlay .mc-left.hot .lb{color:#A63D12}
+#mc-overlay .mc-left.hot .tm{color:#C0340F;animation:mcBlink 1s steps(2,end) infinite}
+@keyframes mcBlink{50%{opacity:.45}}
+#mc-overlay .mc-auto{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;width:168px}
+#mc-overlay .mc-auto span{font-size:11.5px;font-weight:900;color:#8A93A0;letter-spacing:-.3px}
+#mc-overlay .mc-bar{width:100%;height:9px;border:2.5px solid var(--ink);border-radius:99px;background:#EAF0F7;overflow:hidden}
+#mc-overlay .mc-bar i{display:block;height:100%;width:100%;background:linear-gradient(180deg,#9BD6F7,#4FA8E0);border-radius:99px;
+  transform-origin:left center;animation:mcShrink 20s linear forwards}
+@keyframes mcShrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+#mc-overlay .mc-card.bonus{background:linear-gradient(180deg,#FFFFFF 0%,#FFFBEA 58%,#FFF0BE 100%);
+  box-shadow:0 0 0 8px rgba(250,204,21,.34), 0 14px 0 rgba(34,43,56,.20), 0 26px 44px rgba(20,30,44,.34)}
+#mc-overlay .mc-card.bonus .mc-bubble{background:linear-gradient(180deg,#FFFDF3,#FFF6DC)}
+#mc-overlay .mc-card.bonus .mc-bubble::after{border-right-color:#FFF9E8}
+#mc-overlay .mc-ribbon{position:absolute;top:-19px;left:50%;transform:translateX(-50%) rotate(-1.5deg);
+  display:flex;align-items:center;gap:6px;font-size:15px;font-weight:900;letter-spacing:-.5px;color:#5C3B00;
+  background:linear-gradient(180deg,#FFE487,#FFC129);border:3px solid var(--ink);border-radius:99px;padding:3px 16px;
+  box-shadow:0 4px 0 rgba(34,43,56,.22)}
+#mc-overlay .mc-card.hot{background:linear-gradient(180deg,#FFFFFF 0%,#FFF7F1 58%,#FFE7D9 100%);
+  box-shadow:0 0 0 8px rgba(240,138,44,.30), 0 14px 0 rgba(34,43,56,.20), 0 26px 44px rgba(20,30,44,.34)}
+#mc-overlay .mc-card.hot .mc-bubble::after{border-right-color:#FFFBF7}
+#mc-overlay .mc-card.hot .mc-say{font-size:31px;letter-spacing:-1.3px}
+#mc-overlay .mc-card.hot .mc-sub{font-size:16px;margin-top:4px}
+#mc-overlay .mc-card.bonus .mc-say{font-size:28px;letter-spacing:-1.2px}
+#mc-overlay .mc-card.hot .mc-tag{background:#FFE2D6;color:#A63D12}
+#mc-overlay .mc-ball{width:118px;height:118px;border-radius:50%;border:5px solid var(--ink);position:relative;
+  background:linear-gradient(180deg,var(--red) 0 44%,var(--ink) 44% 56%,#fff 56% 100%);
+  box-shadow:0 5px 0 rgba(34,43,56,.18), inset -6px -7px 0 rgba(0,0,0,.08);
+  animation:mcBob 2.6s ease-in-out infinite}
+#mc-overlay .mc-ball::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);
+  border-radius:50%;background:#fff;border:5px solid var(--ink)}
+#mc-overlay .mc-name.ball-note{font-size:10.5px;font-weight:900;color:#6b4f06;white-space:nowrap;background:#fff;
+  border:2.5px solid var(--ink);border-radius:99px;padding:1px 8px;letter-spacing:-.3px;box-shadow:0 3px 0 rgba(34,43,56,.10)}
+@media (max-height:780px){
+  #mc-overlay .mc-card{width:600px;padding:12px 18px 12px}
+  #mc-overlay .mc-hero{width:170px}
+  #mc-overlay .mc-hero img{width:134px;height:134px}
+  #mc-overlay .mc-halo{width:150px;height:150px}
+  #mc-overlay .mc-say{font-size:23px}
+  #mc-overlay .mc-sub{font-size:14px}
+  #mc-overlay .mc-bubble{min-height:132px;padding:11px 15px 11px}
+  #mc-overlay .mc-left .tm{font-size:27px}
+  #mc-overlay .mc-card.hot .mc-say{font-size:27px}
+  #mc-overlay .mc-card.bonus .mc-say{font-size:24px}
+}
+
 </style>
 </head>
 <body>
@@ -3187,6 +3288,7 @@ function timerLocked(k){
 function unlockTimer(k){
   const t=timerOf(k);if(!t)return false;
   t.left=timerTotalOf(k);t.running=false;t.since=null;t.ended=false;t.cue11=false;t.ran=false;
+  cheerReset(t);if(cheerKey===k)cheerHide();
   if(k==='eve_shower')showerYtStop();
   else if(k==='eat'||k==='eve_eat'){buzzOk=false;stopBuzz();}
   renderTimerKey(k);
@@ -3273,16 +3375,18 @@ function timerAct(k,act){
   if(timerLocked(k)){lockToast(k);return;}      /* v51: 시간 종료 잠금 — 시작·초기화·끝 모두 잠김 */
   const t=timerOf(k),total=timerTotalOf(k);
   if(act==='start'){
-    if(t.left<=0){t.left=total;t.ended=false;t.cue11=false;t.ran=false;}
+    if(t.left<=0){t.left=total;t.ended=false;t.cue11=false;t.ran=false;cheerReset(t);}
     if(t.running){
       t.left=liveLeft(t);t.running=false;t.since=null;
       /* v50: 11초 버저가 울리는 중에 일시정지하면 소리도 바로 끈다(00:00을 넘겨 재생되던 버저가 남지 않게) */
       buzzOk=false;stopBuzz();
     }else{
       t.running=true;t.since=Date.now();t.ran=true;buzzOk=false;stopBuzz();primeBuzz();
+      if(t.left>=total-1)cheerReset(t);      /* v64: 처음부터 새로 시작 → 응원 시점도 처음부터 */
     }
   }else if(act==='reset'){
     t.left=total;t.running=false;t.since=null;t.ended=false;t.cue11=false;t.ran=false;
+    cheerReset(t);if(cheerKey===k)cheerHide();
     buzzOk=false;stopBuzz();
   }else{
     if(t.running)t.left=liveLeft(t);
@@ -3321,6 +3425,7 @@ function tickOneTimer(k){
     return;
   }
   t.left=left;t.since=Date.now();
+  if(k==='eat'||k==='eve_eat')cheerTick(k,left);   /* v64: 경과 5·10·15·19(·20·25·29)분 파트너 응원 */
   if(!t.cue11&&left<=11){
     t.cue11=true;
     /* 11초 버저는 식사(밥 먹기) 타이머에만 — 샤워 음원을 끊지 않도록 */
@@ -3328,8 +3433,161 @@ function tickOneTimer(k){
   }
   save();renderTimerKey(k);
 }
+/* ══════════════ v64: 밥 먹기 타이머 파트너 응원 팝업 ══════════════
+   아침 '밥 먹기'(등원 날 20분·쉬는 날 30분)와 저녁 '밥 먹기'(30분) 타이머가 흐르는 동안,
+   실제 진행 경과(일시정지 제외) 5·10·15분(무작위 멘트), 19분(30분 타이머는 '추가 포인트' 강조),
+   20·25분(무작위), 마지막 1분 전(20분은 19분·30분은 29분)에 파트너가 화면 가운데에서 응원한다.
+   20초 뒤 저절로 닫히고 ✕·바깥을 누르면 바로 닫힌다(닫혀도 타이머는 계속 흐름).
+   이미 띄운 시점은 타이머 객체의 cheer 배열에 남겨 새로고침해도 같은 시점이 다시 뜨지 않는다. */
+const CHEER_MS=20000;
+const CHEER_LINES=[
+  '꼭꼭 씹어서 맛있게 먹고 있어? 시간 안에 다 먹어 보자!',
+  '지금 밥에 집중하고 있지? 한 숟가락씩 차근차근!',
+  '시간 안에 다 먹을 수 있겠어? 나는 너를 믿어!',
+  '우와, 맛있게 먹는 모습 멋져! 같이 힘내자!',
+  '숟가락 들고 하나, 둘, 셋! 힘내!',
+  '맛있게 먹으면 힘이 쑥쑥! 조금만 더 화이팅!',
+  '부지런히 삼켜보자!',
+  '반찬도 골고루! 시간 안에 다 먹어 보자!',
+  '시간 안에 성공해서 건강도 지키고 포인트도 얻자!',
+  '꿀꺽꿀꺽! 잘 먹고 있는 네가 최고야!',
+  '어서 삼키지 않으면 충치가 생길지도 몰라! 꿀꺽!',
+  '흘리지 않게 신경써서 먹어보자! 화이팅!'
+];
+const CHEER_FIX={
+  last:{say:'1분 남았어!',                    sub:'마지막 한 입까지 화이팅! 🥄'},
+  bonus:{say:'추가 포인트를 위해 노력하자!',   sub:'<b>20분</b> 안에 끝내면 <b>+10 보너스</b>야!'}
+};
+let cheerHideT=null,cheerKey=null;
+function cheerCues(total){return total>=1800?[5,10,15,19,20,25,29]:[5,10,15,19];}
+function cheerMarks(t){if(!Array.isArray(t.cheer))t.cheer=[];return t.cheer;}
+function cheerReset(t){if(!t)return;t.cheer=[];t.chIdx=-1;}
+function cheerLineFor(t){
+  let i=Math.floor(Math.random()*CHEER_LINES.length);
+  const last=Number.isFinite(t.chIdx)?t.chIdx:-1;
+  if(i===last)i=(i+1)%CHEER_LINES.length;      /* 직전 멘트와 연속 중복 회피 */
+  t.chIdx=i;
+  return CHEER_LINES[i];
+}
+function cheerFmt(s){s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function cheerModalOpen(){
+  const list=document.querySelectorAll('.overlay');
+  for(let i=0;i<list.length;i++)if(!list[i].classList.contains('hidden'))return true;
+  return false;
+}
+function cheerChime(){
+  if(!soundUnlocked||!AC)return;               /* 소리를 켠 뒤에만, 복구 중이어도 오류 없이 */
+  try{
+    if(AC.state==='suspended'&&AC.resume)AC.resume();
+    const t0=AC.currentTime;
+    [[988,0],[1319,0.14],[1568,0.30]].forEach(([fq,dt])=>{
+      const o=AC.createOscillator(),g=AC.createGain();
+      o.type='triangle';o.frequency.value=fq;
+      o.connect(g);g.connect(AC.destination);
+      g.gain.setValueAtTime(0,t0+dt);g.gain.linearRampToValueAtTime(.14,t0+dt+.02);
+      g.gain.exponentialRampToValueAtTime(.001,t0+dt+.34);
+      o.start(t0+dt);o.stop(t0+dt+.36);
+    });
+  }catch(e){}
+}
+/* 그 시점이 되었는지 — 맞으면 한 번만 띄우고, 화면이 오래 잠겨 지나간 시점은 늦게 띄우지 않고 표시만 해 둔다 */
+function cheerTick(k,left){
+  const t=timerOf(k);
+  if(!t||!t.running)return;
+  if(k==='eat'&&isEveMode())return;             /* 지금 화면의 타이머만 */
+  if(k==='eve_eat'&&!isEveMode())return;
+  if(!document.getElementById('tm-'+k))return;
+  if(stateFor(k).tasks[k])return;               /* 완료된 항목 */
+  if(timerLocked(k))return;                     /* 시간 종료 잠금 */
+  const total=timerTotalOf(k);
+  if(!(total>0))return;
+  const el=(total-left)/60;                     /* 일시정지 제외 실제 진행 경과(분) */
+  if(!(el>=0))return;
+  const marks=cheerMarks(t),cues=cheerCues(total),lastCue=cues[cues.length-1];
+  for(const c of cues){
+    if(el<c)break;
+    const id=k+':'+c;
+    if(marks.indexOf(id)>=0)continue;
+    marks.push(id);
+    if(el<c+1){                                 /* 그 1분 안에 들어왔을 때만 띄운다 */
+      if(cheerModalOpen())return;               /* 다른 창이 열려 있으면 이번 회차는 건너뜀 */
+      cheerShow(k,c,lastCue,total,left);
+      return;
+    }
+  }
+}
+function cheerShow(k,cue,lastCue,total,left){
+  const t=timerOf(k);
+  const hot=(cue===lastCue);
+  const bonus=(cue===19&&total>=1800);
+  let say,sub,subKind='';
+  if(hot){say=CHEER_FIX.last.say;sub=CHEER_FIX.last.sub;subKind='urgent';}
+  else if(bonus){say=CHEER_FIX.bonus.say;sub=CHEER_FIX.bonus.sub;subKind='bonus';}
+  else{say=cheerLineFor(t);sub=`지금 <b>${Math.round((total-left)/60)}분</b> 지났어!`;}
+  const old=document.getElementById('mc-overlay');
+  if(old)old.remove();
+  if(cheerHideT){clearTimeout(cheerHideT);cheerHideT=null;}
+  const p=partnerInfo();
+  const hero=p
+    ? `<div class="mc-hero"><div class="mc-halo"></div>
+         <span class="mc-spark s1">✨</span><span class="mc-spark s2">💛</span><span class="mc-spark s3">✨</span>
+         <img src="assets/pokemon/${p.id}.png?v=64" alt="${escHtml(p.name)}">
+         <div class="mc-name"><span>${p.types&&p.types[0]==='전기'?'⚡':'💖'}</span>${escHtml(p.name)}<span class="bf-partner">내 파트너</span></div>
+       </div>`
+    : `<div class="mc-hero"><div class="mc-halo"></div>
+         <span class="mc-spark s1">✨</span><span class="mc-spark s2">✨</span>
+         <div class="mc-ball"></div>
+         <div class="mc-name ball-note">파트너를 고르면 같이 응원해!</div>
+       </div>`;
+  const ov=document.createElement('div');
+  ov.id='mc-overlay';
+  ov.setAttribute('role','status');
+  ov.setAttribute('aria-live','polite');
+  ov.innerHTML=`
+    <div class="mc-card${bonus?' bonus':''}${hot?' hot':''}">
+      ${bonus?'<div class="mc-ribbon">⚡ 20분 보너스 도전!</div>':''}
+      <button type="button" class="mc-close" aria-label="닫기">✕</button>
+      <div class="mc-top">
+        <span class="mc-tag">🍚 밥 먹기 타이머</span>
+        <span class="mc-tag cheer">💖 파트너 응원</span>
+      </div>
+      <div class="mc-stage">
+        ${hero}
+        <div class="mc-bubble">
+          <div class="mc-say">${escHtml(say)}</div>
+          ${sub?`<div class="mc-sub ${subKind}">${sub}</div>`:''}
+        </div>
+      </div>
+      <div class="mc-foot">
+        <div class="mc-left${hot?' hot':''}"><span class="lb">⏳ 남은 시간</span><span class="tm">${cheerFmt(left)}</span></div>
+        <div class="mc-auto"><span>20초 뒤 저절로 사라져요</span><div class="mc-bar"><i></i></div></div>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  cheerKey=k;
+  ov.querySelector('.mc-close').addEventListener('click',e=>{e.stopPropagation();cheerHide();});
+  ov.addEventListener('click',e=>{if(e.target===ov)cheerHide();});
+  cheerChime();
+  cheerHideT=setTimeout(cheerHide,CHEER_MS);
+}
+function cheerHide(){
+  if(cheerHideT){clearTimeout(cheerHideT);cheerHideT=null;}
+  cheerKey=null;
+  const ov=document.getElementById('mc-overlay');
+  if(!ov)return;
+  ov.style.transition='opacity .2s ease-out';
+  ov.style.opacity='0';
+  setTimeout(()=>ov.remove(),210);
+}
+/* 팝업이 떠 있는 사이 그 타이머가 멈추거나 완료되면 응원 창도 함께 내린다 */
+function cheerWatch(){
+  if(!cheerKey)return;
+  const t=timerOf(cheerKey);
+  if(!t||!t.running||stateFor(cheerKey).tasks[cheerKey]||timerLocked(cheerKey))cheerHide();
+}
 function tickTimer(){
   tickOneTimer('eat');tickOneTimer('eve_eat');tickOneTimer('eve_shower');
+  cheerWatch();
   showerYtTick();            /* 10분 7초(607초) 또는 타이머 0 → 샤워 음원 정지 */
   battleBgmTick();           /* 배틀 BGM: 배틀 밖이면 끄고, 끝났으면 반복 */
   syncWakeHold();            /* 소리 나는 유튜브가 있으면 무음 영상을 내려 두고, 없으면 다시 켠다 */
