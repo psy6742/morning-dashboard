@@ -1,4 +1,10 @@
 <!doctype html>
+<!-- v67.2 (2026-11-28): **날씨 자동 새로고침을 '10분마다' → '매시 정각'으로**(서연 님 요청).
+     `setInterval(refreshWeather,10*60*1000)`을 없앴고, 앱을 켜면 `initWeather()`가 1번 받은 뒤
+     `scheduleWeatherHour()`가 **다음 정각까지 `setTimeout`으로 기다렸다가 갱신하고 끝나면 다음 정각을
+     다시 예약**한다(정각 바로 직후 예약이면 +1시간). iPadOS 절전·백그라운드에서 돌아올 때
+     `visibilitychange`·`focus`에 `catchUpWeatherHour()` — 마지막 시도 뒤 정각을 지났으면 즉시 한 번
+     보충한다. 수동 `🔄 실시간` 클릭 갱신은 그대로. UI·나머지 동작 변화 없음. -->
 <!-- v67.1 (2026-11-28): **아침·저녁 '밥 먹기'와 저녁 '샤워하기' 그림을 한 단계 더 작게**(서연 님 실기기 요청).
      `.task[data-k="eat"]`·`.task[data-k="eve_eat"]`·`.task[data-k="eve_shower"]`의 `.task-img`만
      폭 78%·height:auto·object-fit:contain(1180은 최대 172px, 1024×768은 146px)으로 줄였다 — 사진이 카드 폭을
@@ -5759,9 +5765,36 @@ function renderFail(){
   fitTip();
 }
 /* ── 불러오기 (독립 실행) ────────────────── */
+/* ── v67.2: 날씨 자동 갱신 — 앱을 켜면 한 번, 그 뒤로는 **매시 정각(07:00·08:00·09:00…)** ──
+   예전에는 10분마다였는데, 서연 님 요청으로 '정각마다'로 바꿨다. 타이머 하나로 다음 정각까지만
+   기다렸다가 갱신하고 끝나면 다음 정각을 다시 예약한다(정각 바로 뒤면 한 시간 뒤로).
+   iPadOS가 화면을 끄면 타이머가 멈추므로, 화면·앱으로 돌아왔을 때(visibilitychange·focus)
+   마지막 시도 뒤 정각을 지났으면 그 자리에서 한 번 보충한다. 수동 🔄 새로고침은 그대로. */
+let wxHourTimer=0, wxLastTry=0;
+function wxNextHour(ts){const d=new Date(ts);d.setMinutes(60,0,0);return d.getTime();}
+function scheduleWeatherHour(){
+  clearTimeout(wxHourTimer);wxHourTimer=0;
+  const now=Date.now();
+  let wait=wxNextHour(now)-now;
+  if(wait<1000)wait+=60*60*1000;              /* 정각 바로 직후에 예약하면 다음 시간으로 */
+  wxHourTimer=setTimeout(runWeatherHour,wait);
+}
+async function runWeatherHour(){
+  wxHourTimer=0;
+  try{ await refreshWeather(); }finally{ scheduleWeatherHour(); }   /* 갱신이 끝나면 다음 정각을 다시 예약 */
+}
+function catchUpWeatherHour(){
+  if(!wxLastTry)return;
+  if(wxNextHour(wxLastTry)<=Date.now())runWeatherHour();   /* 마지막 시도 뒤 정각을 지났다 */
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='hidden'){catchUpWeatherHour();scheduleWeatherHour();}
+});
+window.addEventListener('focus',()=>{catchUpWeatherHour();});
 async function refreshWeather(){
   if(wBusy)return;
   wBusy=true;
+  wxLastTry=Date.now();
   showRetry(false);
   if(!W.at){
     document.getElementById('w-icon').textContent='⏳';
@@ -8955,7 +8988,7 @@ gcSync();                /* 📅 v65: 구글 캘린더 Worker에서 오늘 일�
 if(isEveMode())ndwSync();   /* 🌙 v66: 저녁이면 내일 날씨를 미리 받아 둔다 */
 setInterval(()=>gcSync(),10*60*1000);   /* 📅 v65: 10분마다 오늘 일정도 새로 받아 온다 */
 maybeBriefingOnBoot();   /* ☀️ v55: 아침 루틴 시간에 그날 처음 열면 '오늘 하루' 브리핑을 하루 한 번 */
-setInterval(refreshWeather,10*60*1000); /* 10분마다 자동 갱신 */
+scheduleWeatherHour();   /* 🌦️ v67.2: 날씨는 10분마다가 아니라 매시 정각에 자동 갱신(initWeather가 켤 때 1번) */
 if(S.settings.sound)unlockAudio(); /* 이전에 소리를 켰던 기기 */
 tickWake();                          /* 기상~출발 사이에만 화면 켜짐 유지 */
 setInterval(renderClock,1000);
