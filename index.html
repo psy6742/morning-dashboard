@@ -1,4 +1,8 @@
 <!doctype html>
+<!-- v68.1 (2026-11-28): **점심 타이머 팝업(#modal-lunch) 아래에 늘 붙어 있던 파트너 포켓몬 응원 줄을 없앴다**(서연 님 요청).
+     팝업 안에는 `🍱 점심 먹기` 머리·`남은 시간 30:00`+`⚡ 20분 이내 +10 보너스` 배지·`▶ 시작`/`🍚 먹기 완료!`
+     두 버튼만 남는다(높이도 그만큼 줄어 1180×820 454→343px · 1024×768 404→305px). 파트너가 화면 가운데에서 20초 응원하는
+     v64·v68의 5·10·15·19·20·25·29분 팝업(#mc-overlay, 팡파레 포함)은 그대로다. UI 외 동작·기록 변화 없음. -->
 <!-- v67.2 (2026-11-28): **날씨 자동 새로고침을 '10분마다' → '매시 정각'으로**(서연 님 요청).
      `setInterval(refreshWeather,10*60*1000)`을 없앴고, 앱을 켜면 `initWeather()`가 1번 받은 뒤
      `scheduleWeatherHour()`가 **다음 정각까지 `setTimeout`으로 기다렸다가 갱신하고 끝나면 다음 정각을
@@ -1824,6 +1828,7 @@ body.dex-open #nd-band{display:none}
    · 쉬는 날 아침 루틴 + 10:30~15:59 에만 보인다(등원 날·저녁 루틴·그 밖의 시각엔 숨김).
      캘린더를 연결하지 않아 띠가 숨은 날에도 버튼은 오른쪽 끝에 그대로 선다.
    · 누르면 가운데 팝업(#modal-lunch)에서 30분 타이머가 돈다.
+   · v68.1: 팝업 안의 상시 파트너 줄은 없앴다(머리·남은 시간·보너스·두 버튼만).
    ═══════════════════════════════════════════════════════════════ */
 
 /* ── 띠·버튼이 함께 서는 47px 줄 — v67 띠가 있던 그 자리 ── */
@@ -1902,14 +1907,7 @@ body.lunch-open #app{filter:blur(3px) saturate(.96)}
 /* 완료 뒤 · ⏰ 시간 끝 뒤에는 두 버튼을 잠근다 */
 .lu-btns button:disabled{cursor:default;filter:grayscale(.55) brightness(1.04);opacity:.72;box-shadow:0 3px 0 rgba(34,43,56,.16)}
 .lu-btns button:disabled:active{transform:none;box-shadow:0 3px 0 rgba(34,43,56,.16)}
-.lu-cheer{display:flex;align-items:center;gap:12px;padding:8px 14px 9px 9px;
-  background:linear-gradient(180deg,#F4FBFF,#E7F3FF);border:3px solid var(--ink);border-radius:22px;
-  box-shadow:0 5px 0 rgba(34,43,56,.12)}
-.lu-poke{flex:0 0 auto;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;
-  background:radial-gradient(circle at 50% 38%,#FFFBDF 0%,#FFF3B8 58%,#FFE98F 100%);border:3px solid rgba(34,43,56,.16)}
-.lu-poke img{width:66px;height:66px;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(34,43,56,.25))}
-.lu-say{flex:1 1 auto;min-width:0;font-size:18.5px;font-weight:900;line-height:1.34;letter-spacing:-.7px;color:var(--ink);word-break:keep-all}
-.lu-say .nm{display:block;font-size:12.5px;font-weight:900;color:#1d5cad;letter-spacing:-.3px;margin-bottom:1px}
+/* v68.1: 팝업 아래 상시 파트너 줄(.lu-cheer)은 없앴다 — 파트너는 타이머 중 20초 응원 팝업(#mc-overlay)으로만 만난다 */
 @media (max-width:1080px),(max-height:800px){
   .lu-card{width:614px;padding-bottom:15px}
   .lu-head{padding:9px 18px 10px}
@@ -1918,9 +1916,6 @@ body.lunch-open #app{filter:blur(3px) saturate(.96)}
   .lu-time{font-size:66px}
   .lu-time.txt{font-size:44px}
   .lu-btns button{height:54px;font-size:23px}
-  .lu-poke{width:66px;height:66px}
-  .lu-poke img{width:57px;height:57px}
-  .lu-say{font-size:16.5px}
 }
 
 /* ── 🌙 내일 미리보기 ─────────────────────────────────────────── */
@@ -2173,7 +2168,8 @@ body.ndm-open #app{filter:blur(3px) saturate(.94)}
   </section>
 </div>
 
-<!-- 🍱 v68: 쉬는 날 점심 먹기 타이머 — 띠 줄 오른쪽 '🍱 점심' 버튼으로 연다 (30분 · 20분 이내 +10 보너스) -->
+<!-- 🍱 v68: 쉬는 날 점심 먹기 타이머 — 띠 줄 오른쪽 '🍱 점심' 버튼으로 연다 (30분 · 20분 이내 +10 보너스)
+     v68.1: 아래에 상시로 붙어 있던 파트너 응원 줄은 없앴다. 머리·남은 시간·보너스 배지·두 버튼만 남는다. -->
 <div id="modal-lunch" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lu-title">
   <div class="lu-card">
     <div class="lu-head">
@@ -2191,10 +2187,6 @@ body.ndm-open #app{filter:blur(3px) saturate(.94)}
       <div class="lu-btns">
         <button class="lu-start" id="lu-start" type="button"><span class="pl" aria-hidden="true">▶</span><span class="tx">시작</span></button>
         <button class="lu-done" id="lu-done" type="button">🍚 먹기 완료!</button>
-      </div>
-      <div class="lu-cheer">
-        <div class="lu-poke"><img id="lu-poke" alt=""></div>
-        <div class="lu-say"><span class="nm" id="lu-nm">내 파트너</span>꼭꼭 씹어서 맛있게 먹고 있어? 시간 안에 다 먹어 보자!</div>
       </div>
     </div>
   </div>
@@ -9248,18 +9240,9 @@ function renderLunch(){
   lunchPaint();
 }
 function lunchOpenNow(){const b=document.getElementById('modal-lunch');return !!b&&!b.classList.contains('hidden');}
-function lunchFill(){
-  const p=partnerInfo();
-  const img=document.getElementById('lu-poke'),nm=document.getElementById('lu-nm');
-  if(img){
-    img.src=p?('assets/pokemon/'+p.id+'.png?v=64'):'assets/icon-512.png';
-    img.alt=p?(p.name||'파트너'):'파트너';
-  }
-  if(nm)nm.textContent=p?(p.name+' · 내 파트너'):'내 파트너';
-}
 function openLunch(){
   if(!lunchEligible())return;
-  lunchFill();lunchPaint();renderLunch();
+  lunchPaint();renderLunch();
   document.getElementById('modal-lunch').classList.remove('hidden');
   document.body.classList.add('lunch-open');
 }
