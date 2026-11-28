@@ -1818,6 +1818,111 @@ body.bf-open #app{filter:blur(3px) saturate(.96)}
 /* 도감·센터 전체 화면에서는 진행 바와 함께 띠도 접는다 */
 body.dex-open #nd-band{display:none}
 
+/* ═══════════════════════════════════════════════════════════════
+   🍱 v68: 쉬는 날 점심 식사 타이머
+   · v67 '📅 오늘 일정' 띠와 같은 47px 줄(#lunch-row) 오른쪽 끝에 `🍱 점심` 버튼
+   · 쉬는 날 아침 루틴 + 10:30~15:59 에만 보인다(등원 날·저녁 루틴·그 밖의 시각엔 숨김).
+     캘린더를 연결하지 않아 띠가 숨은 날에도 버튼은 오른쪽 끝에 그대로 선다.
+   · 누르면 가운데 팝업(#modal-lunch)에서 30분 타이머가 돈다.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 띠·버튼이 함께 서는 47px 줄 — v67 띠가 있던 그 자리 ── */
+#lunch-row{flex:0 0 auto;height:47px;display:flex;align-items:stretch;justify-content:flex-end;gap:9px}
+#lunch-row.hidden{display:none}
+#lunch-row #nd-band{flex:1 1 auto;min-width:0}
+body.dex-open #lunch-row{display:none}
+
+/* ── '🍱 점심' 버튼 ─────────────────────────────────────────── */
+#btn-lunch{flex:0 0 132px;width:132px;height:47px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font-family:inherit;font-size:18px;font-weight:900;letter-spacing:-.7px;color:#fff;cursor:pointer;
+  background:linear-gradient(180deg,#FFB55F 0%,#FF8F3F 50%,#F26B1D 100%);border:3px solid var(--ink);border-radius:16px;
+  box-shadow:0 4px 0 rgba(34,43,56,.26),0 8px 15px rgba(200,105,25,.20),inset 0 0 0 2px rgba(255,255,255,.30);
+  text-shadow:0 1px 2px rgba(120,50,0,.40);transition:transform .1s,box-shadow .1s}
+#btn-lunch .em{font-size:21px;line-height:1;filter:drop-shadow(0 2px 1px rgba(90,40,0,.30))}
+#btn-lunch .tx{font-variant-numeric:tabular-nums}
+#btn-lunch:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(34,43,56,.26),inset 0 0 0 2px rgba(255,255,255,.30)}
+/* 타이머가 도는 중 — 파란색 + 남은 시간 */
+#btn-lunch.run{background:linear-gradient(180deg,#7FD8F7 0%,#48B7E8 50%,#2E8FC6 100%);
+  box-shadow:0 4px 0 rgba(20,70,110,.28),0 8px 15px rgba(40,130,190,.20),inset 0 0 0 2px rgba(255,255,255,.32)}
+/* 오늘 완료 — 초록색 */
+#btn-lunch.done{background:linear-gradient(180deg,#84E5A2 0%,#46C06B 50%,#2E9E4F 100%);
+  box-shadow:0 4px 0 rgba(20,80,40,.28),0 8px 15px rgba(50,160,90,.20),inset 0 0 0 2px rgba(255,255,255,.32)}
+/* ⏰ 시간 끝 — 잠긴 회색 */
+#btn-lunch.locked{background:linear-gradient(180deg,#C8D2DE 0%,#A9B6C6 50%,#8D9BAE 100%);color:#F6F9FC;
+  text-shadow:0 1px 2px rgba(50,62,78,.35);box-shadow:0 4px 0 rgba(34,43,56,.20),inset 0 0 0 2px rgba(255,255,255,.30)}
+
+/* ── 점심 먹기 타이머 팝업 — 응원 팝업(#mc-overlay z-index 48)이 위에 뜨도록 47 ── */
+#modal-lunch{z-index:47;background:rgba(30,22,14,.44)}
+/* 🍱 응원 팝업이 뜬 동안에는 아래 점심 카드만 잠시 내린다(겹쳐 보이지 않게) — 응원이 끝나면 그대로 돌아온다 */
+#modal-lunch.cheer-under .lu-card{visibility:hidden}
+body.lunch-open #app{filter:blur(3px) saturate(.96)}
+.lu-card{position:relative;width:662px;max-width:calc(100vw - 40px);overflow:hidden;
+  background:linear-gradient(180deg,#FFFDF6 0%,#FFF8E7 58%,#FFF1D6 100%);
+  border:4px solid var(--ink);border-radius:30px;padding:0 0 18px;
+  box-shadow:0 0 0 8px rgba(255,196,120,.42),0 14px 0 rgba(34,43,56,.20),0 26px 46px rgba(30,20,10,.36);
+  animation:mcPop .40s cubic-bezier(.18,1.5,.42,1) both}
+.lu-head{position:relative;display:flex;align-items:center;gap:9px;padding:11px 20px 12px;
+  border-bottom:3px solid var(--ink);background:linear-gradient(96deg,#FFE7A6 0%,#FFD79B 42%,#FFC79A 72%,#FFB9A6 100%)}
+.lu-ic{font-size:26px;line-height:1;filter:drop-shadow(0 2px 2px rgba(120,60,0,.25))}
+.lu-title{font-size:30px;font-weight:900;letter-spacing:-1.3px;color:#5A3300;text-shadow:0 1px 2px rgba(255,255,255,.75)}
+.lu-tag{margin-left:3px;font-size:13.5px;font-weight:900;letter-spacing:-.4px;color:#7A4A00;background:#FFF8E4;
+  border:2.5px solid var(--ink);border-radius:99px;padding:2px 11px 3px;box-shadow:0 3px 0 rgba(34,43,56,.14);white-space:nowrap}
+.lu-close{position:absolute;top:9px;right:12px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-family:inherit;font-size:17px;font-weight:900;color:#7A4A1A;background:#FFFDF4;
+  border:2.5px solid #C39A62;cursor:pointer;box-shadow:0 3px 0 rgba(34,43,56,.14)}
+.lu-close:active{transform:translateY(2px);box-shadow:none}
+.lu-body{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:15px 22px 0}
+.lu-timer{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 16px 11px;
+  background:linear-gradient(180deg,#FFFDF3,#FFF3D2);border:3.5px solid var(--ink);border-radius:26px;
+  box-shadow:0 5px 0 rgba(34,43,56,.14),inset 0 0 0 3px rgba(255,255,255,.60)}
+.lu-lb{font-size:13.5px;font-weight:900;color:#8A6A22;letter-spacing:.2px}
+.lu-time{font-size:78px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1.04;color:#B4610B;
+  text-shadow:0 3px 1px rgba(255,255,255,.95),0 6px 0 rgba(205,155,60,.20)}
+.lu-time.run{color:#1B6B2E}
+.lu-time.hot{color:#C0340F;animation:blink 1s infinite}
+/* 완료·⏰ 시간 끝은 글자로 보여 준다 */
+.lu-time.txt{font-size:52px;letter-spacing:-1px}
+.lu-time.end{color:#7C8898;text-shadow:0 3px 1px rgba(255,255,255,.95)}
+.lu-bonus{margin-top:3px;font-size:15px;font-weight:900;letter-spacing:-.5px;line-height:1.32;color:#7A4A00;
+  background:#FFF3C4;border:2.5px solid var(--ink);border-radius:99px;padding:2px 13px 3px;
+  box-shadow:0 3px 0 rgba(34,43,56,.16)}
+.lu-bonus.on{background:#FFD84D;box-shadow:0 0 0 3px rgba(250,204,21,.40)}
+.lu-bonus.won{background:#DCF7E2;color:#1C7A3A;border-color:#2E9E4F}
+.lu-bonus.over{background:#F0F2F5;color:#87919E;border-color:#CBD3DD}
+.lu-btns{display:flex;gap:12px}
+.lu-btns button{flex:1 1 0;min-width:0;height:60px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font-family:inherit;font-size:26px;font-weight:900;letter-spacing:-1px;border:3.5px solid var(--ink);border-radius:20px;
+  cursor:pointer;white-space:nowrap;transition:transform .1s,box-shadow .1s}
+.lu-start{background:linear-gradient(180deg,#4FCB77,#2E9E4F);color:#fff;box-shadow:0 6px 0 rgba(20,80,40,.35)}
+.lu-start .pl{font-size:22px;line-height:1}
+.lu-start:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(20,80,40,.35)}
+.lu-start.paused{background:linear-gradient(180deg,#FFB05A,#F08A2C);box-shadow:0 6px 0 rgba(150,70,10,.32)}
+.lu-done{background:linear-gradient(180deg,#FFE487,#FFC129);color:#5A3300;box-shadow:0 6px 0 rgba(140,90,10,.30)}
+.lu-done:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(140,90,10,.30)}
+/* 완료 뒤 · ⏰ 시간 끝 뒤에는 두 버튼을 잠근다 */
+.lu-btns button:disabled{cursor:default;filter:grayscale(.55) brightness(1.04);opacity:.72;box-shadow:0 3px 0 rgba(34,43,56,.16)}
+.lu-btns button:disabled:active{transform:none;box-shadow:0 3px 0 rgba(34,43,56,.16)}
+.lu-cheer{display:flex;align-items:center;gap:12px;padding:8px 14px 9px 9px;
+  background:linear-gradient(180deg,#F4FBFF,#E7F3FF);border:3px solid var(--ink);border-radius:22px;
+  box-shadow:0 5px 0 rgba(34,43,56,.12)}
+.lu-poke{flex:0 0 auto;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 38%,#FFFBDF 0%,#FFF3B8 58%,#FFE98F 100%);border:3px solid rgba(34,43,56,.16)}
+.lu-poke img{width:66px;height:66px;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(34,43,56,.25))}
+.lu-say{flex:1 1 auto;min-width:0;font-size:18.5px;font-weight:900;line-height:1.34;letter-spacing:-.7px;color:var(--ink);word-break:keep-all}
+.lu-say .nm{display:block;font-size:12.5px;font-weight:900;color:#1d5cad;letter-spacing:-.3px;margin-bottom:1px}
+@media (max-width:1080px),(max-height:800px){
+  .lu-card{width:614px;padding-bottom:15px}
+  .lu-head{padding:9px 18px 10px}
+  .lu-title{font-size:26px}
+  .lu-body{gap:10px;padding:12px 18px 0}
+  .lu-time{font-size:66px}
+  .lu-time.txt{font-size:44px}
+  .lu-btns button{height:54px;font-size:23px}
+  .lu-poke{width:66px;height:66px}
+  .lu-poke img{width:57px;height:57px}
+  .lu-say{font-size:16.5px}
+}
+
 /* ── 🌙 내일 미리보기 ─────────────────────────────────────────── */
 #modal-ndm{z-index:81;background:rgba(22,16,44,.42)}
 body.ndm-open #app{filter:blur(3px) saturate(.94)}
@@ -2003,8 +2108,12 @@ body.ndm-open #app{filter:blur(3px) saturate(.94)}
   </section>
 
   <!-- 📅 v67: 진행 바 바로 아래 한 줄 띠 — 아침엔 '오늘 일정'(해·하늘빛), 저녁엔 '내일 일정'(밤·노을)
-       구글 캘린더 연결 · 띠를 누르면 아침은 ☀️ 오늘 하루, 저녁은 🌙 내일 하루가 열린다 -->
-  <section id="nd-band" class="hidden" role="button" tabindex="0" aria-label="오늘 일정"></section>
+       구글 캘린더 연결 · 띠를 누르면 아침은 ☀️ 오늘 하루, 저녁은 🌙 내일 하루가 열린다
+       🍱 v68: 같은 47px 줄 오른쪽 끝에 '🍱 점심' 버튼 — 쉬는 날 아침 10:30~15:59 에만 선다 -->
+  <div id="lunch-row">
+    <section id="nd-band" class="hidden" role="button" tabindex="0" aria-label="오늘 일정"></section>
+    <button id="btn-lunch" class="hidden" type="button" title="점심 먹기 타이머 열기"><span class="em" aria-hidden="true">🍱</span><span class="tx">점심</span></button>
+  </div>
 
   <!-- 할 일 -->
   <main id="view-dash"></main>
@@ -2062,6 +2171,33 @@ body.ndm-open #app{filter:blur(3px) saturate(.94)}
       </section>
     </div>
   </section>
+</div>
+
+<!-- 🍱 v68: 쉬는 날 점심 먹기 타이머 — 띠 줄 오른쪽 '🍱 점심' 버튼으로 연다 (30분 · 20분 이내 +10 보너스) -->
+<div id="modal-lunch" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lu-title">
+  <div class="lu-card">
+    <div class="lu-head">
+      <span class="lu-ic" aria-hidden="true">🍱</span>
+      <b class="lu-title" id="lu-title">점심 먹기</b>
+      <span class="lu-tag">🏖️ 쉬는 날 · 30분 타이머</span>
+      <button class="lu-close" id="lu-close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="lu-body">
+      <div class="lu-timer">
+        <div class="lu-lb">남은 시간</div>
+        <div class="lu-time" id="lu-time">30:00</div>
+        <div class="lu-bonus" id="lu-bonus">⚡ 20분 이내 +10 보너스</div>
+      </div>
+      <div class="lu-btns">
+        <button class="lu-start" id="lu-start" type="button"><span class="pl" aria-hidden="true">▶</span><span class="tx">시작</span></button>
+        <button class="lu-done" id="lu-done" type="button">🍚 먹기 완료!</button>
+      </div>
+      <div class="lu-cheer">
+        <div class="lu-poke"><img id="lu-poke" alt=""></div>
+        <div class="lu-say"><span class="nm" id="lu-nm">내 파트너</span>꼭꼭 씹어서 맛있게 먹고 있어? 시간 안에 다 먹어 보자!</div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- 🃏 포켓몬 카드 (앞면·뒷면) — 도감에서 포켓몬을 누르면 열림 -->
@@ -2255,6 +2391,7 @@ body.ndm-open #app{filter:blur(3px) saturate(.94)}
       <span>🛡️ 깜빡한 할 일 포인트 인정 <b style="font-size:12px;color:#1C7A3A">· 보호자용</b></span>
       <span class="set-sub">아이가 제때 끝냈는데 화면 터치를 깜빡했을 때 여기서 눌러 주세요. 누른 할 일은 완료로 바뀌고 <b>+10 EXP</b>가 돼요. 진행 바와 마감 시각은 그대로예요. <b>✅</b>는 이미 인정된 할 일이고, 잘못 인정했으면 닫은 뒤 메인 화면에서 그 카드를 한 번 더 눌러 취소할 수 있어요. <b>🔒 시간 종료</b>는 제한 시간이 끝나 아이가 누를 수 없게 잠긴 할 일이에요 — 여기서 누르면 보호자가 완료(+10 EXP)로 인정하거나, 아래에서 시간을 처음으로 되돌려 다시 하게 할 수 있어요.</span>
       <div class="missed-group"><div class="missed-title">🎒 아침 루틴</div><div id="missed-chips" class="missed-chips"></div></div>
+      <div class="missed-group hidden" id="lunch-group"><div class="missed-title">🍱 점심 먹기 (쉬는 날)</div><div id="missed-lunch" class="missed-chips"></div></div>
       <div class="missed-group"><div class="missed-title">🌙 저녁 루틴</div><div id="missed-chips-eve" class="missed-chips"></div></div>
       <div class="missed-group hidden" id="lock-group"><div class="missed-title">🔒 시간이 끝나 잠긴 할 일</div><div id="missed-locks" class="missed-chips"></div></div>
       <div class="missed-foot">
@@ -3440,6 +3577,13 @@ function recalcExp(d){
       if(k==='eat'&&d.bonus&&d.bonus.eat)e+=EXP_PER_TASK;    /* ⚡ 쉬는 날 아침 밥 먹기 20분 이내 +10 보너스 */
     }
   });
+  /* 🍱 v68: 쉬는 날 점심 먹기 — 하루 한 번 기본 +10, 20분(남은 600초) 이내 완료면 +10.
+     아침 루틴 0/5·몬스터볼 보상과 섞이지 않도록 d.lunch에만 담고, 완료(done)일 때만 센다. */
+  const lu=d.lunch;
+  if(lu&&typeof lu==='object'&&!Array.isArray(lu)&&lu.done===true){
+    e+=EXP_PER_TASK;
+    if(lu.bonus===true)e+=EXP_PER_TASK;
+  }
   const ev=d.eve;
   if(ev&&ev.tasks&&ev.inTime){
     eveTasksFor(todayKey()).forEach(t=>{          /* v48: 쉬는 날 저녁엔 '가방 정리'가 없어 EXP도 세지 않는다 */
@@ -3871,7 +4015,14 @@ function cheerTick(k,left){
   }
 }
 function cheerShow(k,cue,lastCue,total,left){
-  const t=timerOf(k);
+  cheerShowAt({key:k,tag:'🍚 밥 먹기 타이머',cue,lastCue,total,left,tim:timerOf(k)});
+}
+/* 🍱 v68: 점심 먹기 타이머도 같은 응원 창을 쓴다 — 태그 이름과 타이머만 바꿔 끼운다.
+   (팝업이 열려 있어도 그 위에 뜨도록 #modal-lunch는 z-index 47 · 이 창은 48) */
+function cheerShowAt(o){
+  const k=o.key,cue=o.cue,lastCue=o.lastCue,total=o.total,left=o.left;
+  const tag=o.tag||'🍚 밥 먹기 타이머';
+  const t=o.tim||timerOf(k);
   const hot=(cue===lastCue);
   const bonus=(cue===19&&total>=1800);
   let say,sub,subKind='';
@@ -3902,7 +4053,7 @@ function cheerShow(k,cue,lastCue,total,left){
       ${bonus?'<div class="mc-ribbon">⚡ 20분 보너스 도전!</div>':''}
       <button type="button" class="mc-close" aria-label="닫기">✕</button>
       <div class="mc-top">
-        <span class="mc-tag">🍚 밥 먹기 타이머</span>
+        <span class="mc-tag">${tag}</span>
         <span class="mc-tag cheer">💖 파트너 응원</span>
       </div>
       <div class="mc-stage">
@@ -3927,6 +4078,8 @@ function cheerShow(k,cue,lastCue,total,left){
 function cheerHide(){
   if(cheerHideT){clearTimeout(cheerHideT);cheerHideT=null;}
   cheerKey=null;
+  const lb=document.getElementById('modal-lunch');
+  if(lb)lb.classList.remove('cheer-under');       /* 🍱 점심 카드를 다시 보이게 */
   const ov=document.getElementById('mc-overlay');
   if(!ov)return;
   ov.style.transition='opacity .2s ease-out';
@@ -3936,6 +4089,11 @@ function cheerHide(){
 /* 팝업이 떠 있는 사이 그 타이머가 멈추거나 완료되면 응원 창도 함께 내린다 */
 function cheerWatch(){
   if(!cheerKey)return;
+  if(cheerKey==='lunch'){                       /* 🍱 v68: 점심 타이머가 멈추거나 끝나면 응원 창도 내린다 */
+    const lt=lunchRec();
+    if(!lt.running||lt.done||lunchLocked())cheerHide();
+    return;
+  }
   const t=timerOf(cheerKey);
   if(!t||!t.running||stateFor(cheerKey).tasks[cheerKey]||timerLocked(cheerKey))cheerHide();
 }
@@ -3947,6 +4105,7 @@ function tickTimer(){
   syncWakeHold();            /* 소리 나는 유튜브가 있으면 무음 영상을 내려 두고, 없으면 다시 켠다 */
   if(isEveMode())renderEveBonus();
   else renderMorBonus();
+  lunchBeat();               /* 🍱 v68: 점심 타이머 흐름·5분 간격 응원·버튼 표시 갱신 */
 }
 
 /* ================= 화면 모드 전환 ================= */
@@ -6529,6 +6688,11 @@ function parseBackup(raw){
     const mBonus={};
     if(o.bonus&&typeof o.bonus==='object'&&o.bonus.eat===true&&tasks.eat&&inTime.eat)mBonus.eat=true;
     days[k].bonus=mBonus;
+    /* 🍱 v68: 쉬는 날 점심 먹기 — 완료·보너스만 되살리고 돌던 타이머는 처음(30분)으로 (옛 백업은 없음) */
+    const ln=(o.lunch&&typeof o.lunch==='object'&&!Array.isArray(o.lunch))?o.lunch:{};
+    const lDone=ln.done===true;
+    days[k].lunch={left:1800,running:false,since:null,ended:false,ran:false,
+      done:lDone,bonus:lDone&&ln.bonus===true,cheer:[]};
     /* 🌙 저녁 루틴 기록 (없는 옛 백업은 빈 상태로) */
     const se=(o.eve&&typeof o.eve==='object'&&!Array.isArray(o.eve))?o.eve:{};
     const eTasks={},eIn={},eBonus={};
@@ -7170,10 +7334,16 @@ function renderSettingsMissedTasks(){
   const lBox=document.getElementById('missed-locks'), lGroup=document.getElementById('lock-group');
   if(lBox){
     const locks=mList.concat(eList).filter(t=>timerLocked(t.k));
-    lBox.innerHTML=locks.map(t=>
+    let lockHtml=locks.map(t=>
       `<button type="button" class="missed-chip reset" data-unlock="${t.k}" title="제한 시간을 처음으로 되돌려 아이가 다시 할 수 있게 해요 (EXP는 주지 않아요)">↺ ${t.label} 시간 초기화</button>`).join('');
+    /* 🍱 v68: 점심 먹기 타이머도 같은 방식으로 시간을 되돌려 준다 */
+    const lLocked=(typeof lunchLocked==='function')?lunchLocked():false;
+    if(lLocked)lockHtml+='<button type="button" class="missed-chip reset" data-lunch="reset" title="점심 먹기 30분을 처음으로 되돌려 아이가 다시 할 수 있게 해요 (EXP는 주지 않아요)">↺ 점심 먹기 시간 초기화</button>';
+    lBox.innerHTML=lockHtml;
     lBox.querySelectorAll('button[data-unlock]').forEach(b=>b.addEventListener('click',()=>resetLockedTimer(b.dataset.unlock)));
-    if(lGroup)lGroup.classList.toggle('hidden',!locks.length);
+    const lReset=lBox.querySelector('button[data-lunch="reset"]');
+    if(lReset)lReset.addEventListener('click',()=>{try{resetLunch();}catch(e){}});
+    if(lGroup)lGroup.classList.toggle('hidden',!(locks.length||lLocked));
   }
   const pending=mList.filter(t=>d.tasks[t.k]&&!d.inTime[t.k]).length+
                 eList.filter(t=>ev.tasks[t.k]&&!ev.inTime[t.k]).length;
@@ -7210,6 +7380,7 @@ function renderSettingsMissedTasks(){
     note.textContent=`아침 ${mOk}/${mList.length} · 저녁 ${eOk}/${eList.length} 인정${(bOk+mB)?` · 보너스 +${(bOk+mB)*EXP_PER_TASK}`:''}`;
   }
   renderPointsRow();                     /* 🎁 v58: 포인트 직접 주기 — 지금 경험치 표시·-10점 잠금 */
+  renderSettingsLunch();                 /* 🍱 v68: 쉬는 날 점심 먹기 인정 칸 */
 }
 function grantMissedTask(k){
   const isEve=String(k).indexOf('eve_')===0;
@@ -8968,6 +9139,263 @@ function refitAfterFonts(){
   try{F.ready.then(refitAfterFonts).catch(function(){});}catch(e){}
   if(F.addEventListener)F.addEventListener('loadingdone',refitAfterFonts);
 })();
+
+/* ══════════════ 🍱 v68: 쉬는 날 점심 식사 타이머 ══════════════
+   쉬는 날(주말·공휴일·방학·오늘 하루 전환) **아침 화면**에서 시각이 10:30~15:59 일 때만
+   진행 바 아래 `📅 오늘 일정` 띠 줄(#lunch-row)의 오른쪽 끝에 `🍱 점심` 버튼이 선다.
+   (등원 날·저녁 루틴·10:30 전·16:00 이후에는 숨김. 캘린더를 연결하지 않아 띠가 숨은 날에도 버튼은 오른쪽 끝.)
+   · 버튼을 누르면 가운데 팝업(#modal-lunch)에서 30분(1800초) 타이머가 돈다.
+   · 완료: 기본 +10 EXP, 20분(남은 600초) 이내에 끝내면 +10 보너스 → 하루 1번만(d.lunch.done).
+     아침 루틴 0/5 완료·5칸 몬스터볼 보상과 섞이지 않게 d.lunch에만 담고, EXP는 recalcExp가 더한다.
+   · 30분이 다 지나면 `⏰ 시간 끝` 으로 잠긴다(보호자 설정에서 인정·시간 초기화 가능).
+   · 타이머가 흐르는 동안 5·10·15·19(추가 포인트)·20·25·29(1분 남았어)분에
+     v64와 같은 파트너 응원 팝업 + cheerChime() 팡파레. 팝업이 열려 있어도 그 위에 뜨고,
+     팝업을 닫아 둔 채여도 그 시각에 울린다. */
+const LUNCH_SEC=1800, LUNCH_BONUS_LEFT=600;
+const LUNCH_FROM_M=10*60+30, LUNCH_TO_M=15*60+59;      /* 10:30 ~ 15:59 */
+let lunchFakeMin=null;                                  /* 검증에서 시각을 고정할 때만 쓰는 값 */
+function lunchMinutes(){
+  if(typeof lunchFakeMin==='number')return lunchFakeMin;
+  const n=new Date();return n.getHours()*60+n.getMinutes();
+}
+function lunchWindowNow(){const m=lunchMinutes();return m>=LUNCH_FROM_M&&m<=LUNCH_TO_M;}
+function lunchEligible(){return isRestDay()&&!isEveMode()&&lunchWindowNow();}
+/* 오늘의 점심 기록 — d.lunch={left,running,since,ended,ran,done,bonus,cheer[]} */
+function lunchRec(){
+  const d=day(todayKey());
+  let t=d.lunch;
+  if(!t||typeof t!=='object'||Array.isArray(t))t=d.lunch={};
+  let left=Number(t.left);
+  if(!Number.isFinite(left)||left<0)left=LUNCH_SEC;
+  t.left=Math.min(left,LUNCH_SEC);
+  const since=Number(t.since);
+  t.running=!!t.running&&Number.isFinite(since)&&since>0;
+  t.since=t.running?since:null;
+  t.ended=!!t.ended;
+  t.ran=!!t.ran||t.running||t.left<LUNCH_SEC;
+  t.done=!!t.done;
+  t.bonus=t.done&&!!t.bonus;
+  if(!Array.isArray(t.cheer))t.cheer=[];
+  return t;
+}
+function lunchLeft(){
+  const t=lunchRec();
+  return t.running?Math.max(0,t.left-(Date.now()-t.since)/1000):Math.max(0,t.left);
+}
+/* 타이머를 시작했고(ran) 0초까지 흘렀는데(ended/left<=0) 아직 완료하지 않았으면 잠금 */
+function lunchLocked(){
+  const t=lunchRec();
+  return !t.done&&!!t.ran&&(t.ended===true||t.left<=0);
+}
+function lunchBonusState(){
+  const t=lunchRec(),left=lunchLeft();
+  if(t.done)return {cls:'won',text:t.bonus?'⚡ +10 보너스도 받았어요!':'✅ 점심 먹기 완료 · +10 EXP'};
+  if(lunchLocked())return {cls:'over',text:'⏰ 30분이 다 지났어요'};
+  if(t.running&&left<LUNCH_BONUS_LEFT)return {cls:'over',text:'⚡ 20분이 넘었어요'};
+  if(t.running)return {cls:'on',text:'⚡ 지금 끝내면 +10 보너스!'};
+  if(t.ran&&left<LUNCH_BONUS_LEFT)return {cls:'over',text:'⚡ 20분이 넘었어요'};
+  return {cls:'',text:'⚡ 20분 이내 +10 보너스'};
+}
+function lunchPaint(){
+  const t=lunchRec(),left=lunchLeft(),lock=lunchLocked(),done=t.done;
+  const tim=document.getElementById('lu-time');
+  if(tim){
+    tim.textContent=done?'완료!':lock?'시간 끝':fmtSec(left);
+    tim.classList.toggle('txt',done||lock);
+    tim.classList.toggle('run',!done&&!lock&&t.running&&left>=LUNCH_BONUS_LEFT);
+    tim.classList.toggle('hot',!done&&!lock&&t.running&&left<=60);
+    tim.classList.toggle('end',lock);
+  }
+  const bn=document.getElementById('lu-bonus');
+  if(bn){const b=lunchBonusState();bn.className='lu-bonus '+b.cls;bn.textContent=b.text;}
+  const st=document.getElementById('lu-start');
+  if(st){
+    const pl=st.querySelector('.pl'),tx=st.querySelector('.tx');
+    if(pl)pl.textContent=t.running?'⏸':'▶';
+    if(tx)tx.textContent=t.running?'멈춤':'시작';
+    st.classList.toggle('paused',!!t.running);
+    st.disabled=done||lock;
+  }
+  const dn=document.getElementById('lu-done');
+  if(dn){
+    dn.textContent=done?'✅ 먹기 완료!':lock?'⏰ 시간 끝':'🍚 먹기 완료!';
+    dn.disabled=done||lock;
+  }
+  /* 띠 오른쪽 버튼 — 남은 시간·완료·잠금을 그대로 보여 준다 */
+  const btn=document.getElementById('btn-lunch');
+  if(btn){
+    const em=btn.querySelector('.em'),tx=btn.querySelector('.tx');
+    const run=!done&&!lock&&t.running;
+    if(em)em.textContent=done?'✅':lock?'⏰':'🍱';
+    if(tx)tx.textContent=done?'완료!':lock?'시간 끝':run?fmtSec(left):'점심';
+    btn.classList.toggle('run',run);
+    btn.classList.toggle('done',done);
+    btn.classList.toggle('locked',lock);
+    btn.title=done?'오늘 점심 먹기를 마쳤어요':lock?'점심 먹기 시간이 끝났어요 · 보호자 설정에서 시간을 초기화할 수 있어요'
+      :run?'점심 먹기 타이머 '+fmtSec(left):'점심 먹기 타이머 열기';
+  }
+}
+/* 버튼·띠 줄 노출 — 쉬는 날 아침 10:30~15:59 에만 */
+function renderLunch(){
+  const row=document.getElementById('lunch-row'),band=document.getElementById('nd-band'),btn=document.getElementById('btn-lunch');
+  if(!row||!band||!btn)return;
+  const t=lunchRec();
+  const show=lunchEligible();
+  btn.classList.toggle('hidden',!show);
+  /* 점심 시간대가 지나거나 쉬는 날이 아니게 되면 팝업을 닫는다(타이머가 도는 중이면 마칠 수 있게 둔다) */
+  if(!show&&!t.running)closeLunch();
+  row.classList.toggle('hidden',!(show||!band.classList.contains('hidden')));
+  lunchPaint();
+}
+function lunchOpenNow(){const b=document.getElementById('modal-lunch');return !!b&&!b.classList.contains('hidden');}
+function lunchFill(){
+  const p=partnerInfo();
+  const img=document.getElementById('lu-poke'),nm=document.getElementById('lu-nm');
+  if(img){
+    img.src=p?('assets/pokemon/'+p.id+'.png?v=64'):'assets/icon-512.png';
+    img.alt=p?(p.name||'파트너'):'파트너';
+  }
+  if(nm)nm.textContent=p?(p.name+' · 내 파트너'):'내 파트너';
+}
+function openLunch(){
+  if(!lunchEligible())return;
+  lunchFill();lunchPaint();renderLunch();
+  document.getElementById('modal-lunch').classList.remove('hidden');
+  document.body.classList.add('lunch-open');
+}
+function closeLunch(){
+  const box=document.getElementById('modal-lunch');
+  if(!box||box.classList.contains('hidden'))return;
+  box.classList.add('hidden');
+  document.body.classList.remove('lunch-open');
+}
+function lunchToggle(){
+  if(lunchLocked()){toast('⏰ 점심 먹기 시간이 끝났어요 · 보호자 설정에서 시간을 초기화할 수 있어요');return;}
+  const t=lunchRec();
+  if(t.done){toast('오늘 점심 먹기는 이미 완료했어요');return;}
+  if(t.running){
+    t.left=lunchLeft();t.running=false;t.since=null;
+  }else{
+    t.running=true;t.since=Date.now();t.ran=true;
+    if(t.left>=LUNCH_SEC-1)cheerReset(t);            /* 처음부터 새로 시작 → 응원 시점도 처음부터 */
+    /* v66.1과 같이 '시작' 터치 안에서 응원 알림음 <audio>를 프라이밍해 5분 뒤에도 소리가 나게 */
+    try{if(soundUnlocked||S.settings.sound)cheerPrime();}catch(e){}
+  }
+  save();lunchPaint();renderLunch();
+  const sm=document.getElementById('modal-settings');
+  if(sm&&!sm.classList.contains('hidden'))renderSettingsMissedTasks();
+}
+function lunchFinish(){
+  const t=lunchRec();
+  if(t.done){toast('오늘 점심 먹기는 이미 완료했어요');return;}
+  if(lunchLocked()){toast('⏰ 점심 먹기 시간이 끝나서 완료할 수 없어요 · 보호자 설정에서 시간을 초기화해 주세요');return;}
+  const snap=expSnap();                        /* v61: 100 EXP면 확인 창 — '아직이야'면 이 완료도 되돌린다 */
+  const left=t.running?lunchLeft():Math.max(0,t.left);
+  t.left=left;t.running=false;t.since=null;
+  t.bonus=!!(t.ran&&left>=LUNCH_BONUS_LEFT);   /* 20분(600초) 이상 남았을 때 시작해서 끝냈으면 보너스 */
+  t.done=true;
+  const d=day(todayKey());recalcExp(d);save();
+  if(cheerKey==='lunch')cheerHide();
+  playDoneSound();
+  renderExp();lunchPaint();renderLunch();
+  const sm=document.getElementById('modal-settings');
+  if(sm&&!sm.classList.contains('hidden'))renderSettingsMissedTasks();
+  closeLunch();
+  if(catchGuard(snap))return;
+  toast(t.bonus?'점심 먹기 완료! ⚡ 20분 보너스까지 +20 EXP':'점심 먹기 완료! +10 EXP');
+}
+/* 5·10·15·19·20·25·29분 — 팝업이 열려 있어도, 닫혀 있어도 그 시각에 울린다 */
+function lunchCheerTick(t,left){
+  if(!t||!t.running||t.done||lunchLocked())return;
+  const el=(LUNCH_SEC-left)/60;                /* 일시정지 제외 실제 진행 경과(분) */
+  if(!(el>=0))return;
+  const cues=cheerCues(LUNCH_SEC),lastCue=cues[cues.length-1];
+  const marks=cheerMarks(t);
+  for(const c of cues){
+    if(el<c)break;
+    const id='lunch:'+c;
+    if(marks.indexOf(id)>=0)continue;
+    marks.push(id);
+    if(el<c+1){cheerShowLunch(c,lastCue,LUNCH_SEC,left);return;}   /* 그 1분 안에 들어왔을 때만 */
+  }
+}
+function cheerShowLunch(cue,lastCue,total,left){
+  const lb=document.getElementById('modal-lunch');
+  if(lb&&!lb.classList.contains('hidden'))lb.classList.add('cheer-under');   /* 응원이 보이도록 점심 카드만 잠시 내린다 */
+  cheerShowAt({key:'lunch',tag:'🍱 점심 먹기 타이머',cue,lastCue,total,left,tim:lunchRec()});
+}
+/* tickTimer(0.5초)이 부른다 — 남은 시간·잠금·응원·띠 버튼을 맞춘다 */
+function lunchBeat(){
+  let t=null;
+  try{t=lunchRec();}catch(e){return;}
+  if(t.running){
+    const left=t.left-(Date.now()-t.since)/1000;
+    if(left<=0){
+      t.left=0;t.running=false;t.since=null;t.ended=true;
+      save();
+      if(cheerKey==='lunch')cheerHide();
+      const sm=document.getElementById('modal-settings');
+      if(sm&&!sm.classList.contains('hidden'))renderSettingsMissedTasks();
+      lunchPaint();
+      toast('⏰ 점심 먹기 30분이 다 지났어요 · 보호자 설정에서 시간을 초기화할 수 있어요');
+    }else{
+      t.left=left;t.since=Date.now();
+      lunchCheerTick(t,left);
+      save();
+    }
+  }
+  renderLunch();
+}
+/* 보호자 설정의 인정·시간 초기화 — 기존 타이머 잠금 우회와 같은 방식 */
+function renderSettingsLunch(){
+  const box=document.getElementById('missed-lunch'),grp=document.getElementById('lunch-group');
+  if(!box||!grp)return;
+  const rest=isRestDay();
+  grp.classList.toggle('hidden',!rest);
+  if(!rest){box.innerHTML='';return;}
+  const t=lunchRec(),done=t.done,lock=lunchLocked();
+  const bonus=done&&t.bonus,exp=done?(bonus?EXP_PER_TASK*2:EXP_PER_TASK):0;
+  const cls=done?'missed-chip granted':(lock?'missed-chip locked':'missed-chip');
+  const mark=done?'✅':(lock?'🔒':'○');
+  const tag=lock?' <em class="lock-tag">시간 종료</em>':'';
+  const tip=done?'이미 인정했어요'+(bonus?' (20분 보너스 포함)':'')
+    :lock?'30분이 지나 잠겨 있어요. 누르면 보호자가 완료로 인정하고 +10 EXP를 줘요.'
+    :'아직 점심 먹기를 마치지 않았어요. 누르면 완료로 인정하고 +10 EXP를 줘요.';
+  box.innerHTML=`<button type="button" class="${cls}" data-lunch="grant" title="${tip}"${done?' data-granted="1"':''}>${mark} 점심 먹기${tag}<b>${done?'+'+exp:'+'+EXP_PER_TASK}</b></button>`;
+  const b=box.querySelector('button[data-lunch="grant"]');
+  if(b)b.addEventListener('click',()=>{try{grantLunch();}catch(e){}});
+}
+function grantLunch(){
+  const t=lunchRec();
+  if(t.done){toast('이미 점심 먹기를 완료했어요');return;}
+  const snap=expSnap();
+  t.left=Math.max(0,t.left);t.running=false;t.since=null;t.done=true;t.bonus=false;   /* 인정은 기본 +10만 */
+  const d=day(todayKey());recalcExp(d);save();
+  if(cheerKey==='lunch')cheerHide();
+  renderExp();lunchPaint();renderLunch();renderSettingsMissedTasks();
+  if(catchGuard(snap))return;
+  toast(`인정! 🍱 점심 먹기 +${EXP_PER_TASK} EXP`);
+}
+function resetLunch(){
+  if(!lunchLocked()){renderSettingsMissedTasks();return;}
+  const t=lunchRec();
+  t.left=LUNCH_SEC;t.running=false;t.since=null;t.ended=false;t.ran=false;t.done=false;t.bonus=false;
+  cheerReset(t);if(cheerKey==='lunch')cheerHide();
+  save();lunchPaint();renderLunch();renderSettingsMissedTasks();
+  toast('↺ 점심 먹기 시간을 처음으로 되돌렸어요');
+}
+document.getElementById('btn-lunch').addEventListener('click',e=>{e.stopPropagation();openLunch();});
+document.getElementById('lu-start').addEventListener('click',e=>{e.stopPropagation();lunchToggle();});
+document.getElementById('lu-done').addEventListener('click',e=>{e.stopPropagation();lunchFinish();});
+document.getElementById('lu-close').addEventListener('click',e=>{e.stopPropagation();closeLunch();});
+document.getElementById('modal-lunch').addEventListener('click',e=>{if(e.target===e.currentTarget)closeLunch();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lunchOpenNow())closeLunch();});
+/* 모드·쉬는 날·띠가 다시 그려지면 버튼도 함께 맞춘다 */
+const __v68RenderDayBand=renderDayBand;
+renderDayBand=function(){__v68RenderDayBand.apply(this,arguments);renderLunch();};
+const __v68RefreshRest=refreshRest;
+refreshRest=function(){__v68RefreshRest.apply(this,arguments);renderLunch();};
+renderLunch();
 
 /* ================= 시작 ================= */
 curMode=modeNow();                                   /* 지금 시각에 맞는 화면(☀️ 아침 / 🌙 저녁) */
