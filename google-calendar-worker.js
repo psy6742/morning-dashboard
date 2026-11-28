@@ -1,11 +1,19 @@
 /**
- * 📅 구글 캘린더(.ics) → 오늘 일정 중계 (Cloudflare Worker)
+ * 📅 구글 캘린더(.ics) → 오늘 일정 중계 (Cloudflare Worker)  ·  v1.1 (2026-11-28)
  * ─────────────────────────────────────────────────────────────────────────────
- * 구글 캘린더 한 개의 **비공개 iCal 주소(.ics)** 를 받아, 그날 하루 일정만 골라
- * JSON으로 돌려줍니다. 브라우저에서 calendar.google.com을 직접 부를 수 없고( CORS · 인증 ),
+ * 구글 캘린더의 **비공개 iCal 주소(.ics)** 를 최대 **두 개** 받아, 그날 하루 일정만 골라
+ * **하나의 시간순 목록**으로 돌려줍니다. 브라우저에서 calendar.google.com을 직접 부를 수 없고(CORS·인증),
  * .ics 안에는 지난 몇 달~몇 년 치 일정이 전부 들어 있어 그대로는 쓸 수 없어서 만든 중계용입니다.
  *
- * ■ 준비 ①: 구글 캘린더 비공개 .ics 주소
+ * ■ v1.1: 캘린더 2개
+ *   · GCAL_ICS_URL    → 캘린더 1 (필수)
+ *   · GCAL_ICS_URL_2  → 캘린더 2 (선택 — 비어 있으면 1번만으로 그대로 동작)
+ *   두 주소를 **병렬로** 받아 일정을 합치고, 종일 일정 먼저·그다음 시작 시각 오름차순으로 정렬해
+ *   한 목록으로 돌려줍니다(대시보드는 캘린더 구분 없이 그대로 띄웁니다).
+ *   두 캘린더에 **똑같은 일정**(제목·시각·장소가 같음)이 있으면 한 번만 보여 줍니다(1번 캘린더 우선).
+ *   한쪽이 실패해도 다른 쪽 일정은 그대로 돌려주고, 응답의 calendars 에 어느 쪽이 왜 실패했는지 담습니다.
+ *
+ * ■ 준비 ①: 구글 캘린더 비공개 .ics 주소 (캘린더마다 하나씩)
  *   calendar.google.com → ⚙️ 설정 → 왼쪽 '내 캘린더 설정'에서 캘린더 선택 →
  *   아래로 내려 '캘린더 통합' → **'iCal 형식의 비공개 주소'** 를 복사
  *   (예: https://calendar.google.com/calendar/ical/xxxx%40group.calendar.google.com/private-abc123/basic.ics)
@@ -16,20 +24,27 @@
  *   1) dash.cloudflare.com → Workers & Pages → 만들기 → Worker
  *   2) 이름을 정하고(예: morning-gcal) 편집기에 이 파일 내용을 전부 붙여 넣고 배포
  *   3) Worker → 설정 → 변수 및 보안 비밀 → 추가
- *        이름: GCAL_ICS_URL   값: 위에서 복사한 .ics 주소   (보안 비밀(Secret) 권장)
- *   4) https://<이름>.<계정>.workers.dev/health 를 열어 { ok: true, configured: true } 확인
+ *        이름: GCAL_ICS_URL    값: 1번 캘린더 .ics 주소   (보안 비밀(Secret) 권장)
+ *        이름: GCAL_ICS_URL_2  값: 2번 캘린더 .ics 주소   (보안 비밀(Secret) 권장 · 2번을 쓸 때만)
+ *   4) https://<이름>.<계정>.workers.dev/health 를 열어 calendars 의 cal1·cal2 상태 확인
  *   5) 등원 대시보드 ⚙️ 설정 → ⏰ 시간·휴일 → 📅 구글 캘린더 연동 에
  *      https://<이름>.<계정>.workers.dev 를 넣고 [연결 확인 / 지금 불러오기]
  *
  * ■ 응답
- *   GET /health
- *     { ok: true, configured: true|false }
+ *   GET /health[?date=YYYY-MM-DD]      (각 캘린더를 실제로 한 번 받아 봄 · 120초 캐시)
+ *     { ok: true, configured: true|false, allOk: true|false, date: "2026-11-28",
+ *       calendars: { cal1: { label, configured, ok, count, error? },
+ *                    cal2: { label, configured, ok, count, error? } } }
  *   GET /  또는  GET /today?date=YYYY-MM-DD   (date를 비우면 한국 시간 오늘)
- *     { ok: true, date: "2026-11-27",
- *       events: [ { title: "유치원 소풍", time: "", allDay: true,  location: "어린이대공원" },
- *                 { title: "치과",        time: "15:30", allDay: false, location: "○○치과" } ] }
+ *     { ok: true, date: "2026-11-27", partial?: true,
+ *       events: [ { title: "유치원 소풍", time: "", allDay: true,  location: "어린이대공원", cal: "cal1" },
+ *                 { title: "치과",        time: "15:30", allDay: false, location: "○○치과", cal: "cal2" } ],
+ *       calendars: { cal1: { label, configured, ok, count, error? }, cal2: { … } } }
  *     · 종일 일정이 먼저, 그다음 시간 일정이 이른 시각부터. time은 종일 일정이면 "".
- *     · 설정이 없거나 읽지 못하면 { ok: false, date, error, events: [] } (HTTP 200 / 502).
+ *     · cal 은 그 일정이 온 캘린더(1번 cal1 · 2번 cal2) — 화면 표시에는 쓰지 않아도 됩니다.
+ *     · 둘 다 설정이 없으면 { ok: false, error: 'not_configured', events: [], calendars } (HTTP 200).
+ *     · 둘 다 읽지 못하면 { ok: false, error: <첫 실패 사유>, events: [], calendars } (HTTP 502).
+ *     · 한쪽만 실패하면 ok: true · partial: true 로 **성공한 쪽 일정만** 담고 calendars 에 실패 사유.
  *   모든 응답에 CORS 헤더가 붙습니다(GET·OPTIONS).
  *
  * ■ 읽는 규칙 (RFC 5545)
@@ -575,31 +590,48 @@ function eventsOnDate(events, dateKey) {
   return out;
 }
 
-/* ───────────────────────── Worker 본체 ───────────────────────── */
-async function handleToday(url, env) {
-  const q = url.searchParams.get('date');
-  const date = validDateKey(String(q || '').trim()) ? String(q).trim() : kstToday();
-  const icsUrl = String((env && env.GCAL_ICS_URL) || '').trim();
+/* ───────────────────────── 캘린더 소스 (1번 · 2번) ───────────────────────── */
+/* 환경 변수 두 개를 같은 모양으로 다룬다 — 2번(GCAL_ICS_URL_2)은 비어 있어도 된다(하위 호환) */
+const SOURCES = [
+  { key: 'cal1', env: 'GCAL_ICS_URL',   label: '캘린더 1' },
+  { key: 'cal2', env: 'GCAL_ICS_URL_2', label: '캘린더 2' },
+];
 
-  if (!icsUrl) {
-    return json({ ok: false, date, error: 'not_configured', events: [],
-      hint: 'Worker 설정의 변수 GCAL_ICS_URL 에 구글 캘린더 비공개 .ics 주소를 넣어 주세요.' });
+/* 변수 값 다듬기: 앞뒤 따옴표·공백 제거, webcal:// → https:// */
+function cleanIcsUrl(v) {
+  let s = String(v == null ? '' : v).trim();
+  if (s.length >= 2) {
+    const a = s[0], b = s[s.length - 1];
+    if ((a === '"' && b === '"') || (a === "'" && b === "'")) s = s.slice(1, -1).trim();
   }
+  if (/^webcal:\/\//i.test(s)) s = 'https://' + s.replace(/^webcal:\/\//i, '');
+  return s;
+}
 
-  let target = icsUrl;
-  if (/^webcal:\/\//i.test(target)) target = target.replace(/^webcal:\/\//i, 'https://');
+function sourceList(env) {
+  return SOURCES.map((s) => ({ key: s.key, label: s.label, url: cleanIcsUrl(env && env[s.env]) }));
+}
 
+function emptyStatus(srcs) {
+  const out = {};
+  srcs.forEach((s) => { out[s.key] = { label: s.label, configured: !!s.url, ok: false, count: 0 }; });
+  return out;
+}
+
+/* 한 캘린더: .ics 받기 → 그날 일정만. 실패해도 던지지 않고 { ok:false, error } 로 돌려준다
+   (한쪽이 죽어도 다른 쪽 일정은 보여 주기 위해서) */
+async function loadSource(src, dateKey) {
   let res;
   try {
-    res = await fetch(target, {
-      headers: { 'User-Agent': 'morning-dashboard-gcal/1.0 (+https://psy6742.github.io/morning-dashboard/)' },
+    res = await fetch(src.url, {
+      headers: { 'User-Agent': 'morning-dashboard-gcal/1.1 (+https://psy6742.github.io/morning-dashboard/)' },
       cf: { cacheTtl: 120, cacheEverything: true },
     });
   } catch (e) {
-    return json({ ok: false, date, error: 'upstream_fetch_failed', events: [] }, 502);
+    return { ok: false, error: 'upstream_fetch_failed' };
   }
   if (!res || !res.ok) {
-    return json({ ok: false, date, error: 'upstream_http_' + (res ? res.status : '0'), events: [] }, 502);
+    return { ok: false, error: 'upstream_http_' + (res ? res.status : '0') };
   }
 
   let text = '';
@@ -607,18 +639,119 @@ async function handleToday(url, env) {
     const buf = await res.arrayBuffer();
     text = new TextDecoder('utf-8').decode(unfoldBytes(new Uint8Array(buf)));
   } catch (e) {
-    return json({ ok: false, date, error: 'upstream_read_failed', events: [] }, 502);
+    return { ok: false, error: 'upstream_read_failed' };
   }
-  if (text.indexOf('BEGIN:VCALENDAR') < 0) {
-    return json({ ok: false, date, error: 'not_ics', events: [] }, 502);
+  if (text.indexOf('BEGIN:VCALENDAR') < 0) return { ok: false, error: 'not_ics' };
+
+  try {
+    return { ok: true, events: eventsOnDate(parseICS(text), dateKey) };
+  } catch (e) {
+    return { ok: false, error: 'parse_failed' };
+  }
+}
+
+/* 일정 목록 정렬 — 종일 먼저, 그다음 이른 시각 순(같은 시각이면 제목 가나다순) */
+function sortByTime(list) {
+  list.sort((a, b) => {
+    const at = a.allDay ? -1 : (+a.time.slice(0, 2)) * 60 + (+a.time.slice(3, 5));
+    const bt = b.allDay ? -1 : (+b.time.slice(0, 2)) * 60 + (+b.time.slice(3, 5));
+    if (at !== bt) return at - bt;
+    return String(a.title || '').localeCompare(String(b.title || ''), 'ko');
+  });
+  return list;
+}
+
+/* 두 캘린더를 병렬로 받아 하나의 시간순 목록으로 — 어느 캘린더 것인지는 cal 로만 남긴다 */
+async function collectEvents(dateKey, env) {
+  const srcs = sourceList(env);
+  const calendars = emptyStatus(srcs);
+  const active = srcs.filter((s) => s.url);
+
+  if (!active.length) {
+    return { ok: false, error: 'not_configured', configured: 0, events: [], calendars };
   }
 
-  let events;
-  try { events = parseICS(text); } catch (e) {
-    return json({ ok: false, date, error: 'parse_failed', events: [] }, 502);
+  const results = await Promise.all(active.map((s) => loadSource(s, dateKey)));
+
+  const seen = {};
+  const events = [];
+  let okCount = 0;
+
+  active.forEach((s, i) => {
+    const r = results[i];
+    const st = calendars[s.key];
+    if (!r || !r.ok) {
+      st.ok = false;
+      st.error = (r && r.error) || 'upstream_fetch_failed';
+      return;
+    }
+    okCount++;
+    st.ok = true;
+    st.count = r.events.length;
+    r.events.forEach((ev) => {
+      if (events.length >= MAX_EVENTS) return;
+      const k = (ev.allDay ? 'A' : 'T' + ev.time) + '|' + ev.title + '|' + (ev.location || '');
+      if (seen[k]) return;                    /* 두 캘린더에 똑같이 있는 일정은 한 번만 */
+      seen[k] = true;
+      events.push({ title: ev.title, time: ev.time, allDay: ev.allDay, location: ev.location, cal: s.key });
+    });
+  });
+
+  sortByTime(events);
+
+  const out = { ok: okCount > 0, events, calendars };
+  if (active.length - okCount > 0) out.partial = true;          /* 한쪽만 실패 */
+  if (!okCount) {                                              /* 둘 다 실패 — 첫 사유를 error 에 */
+    const first = active.map((s) => calendars[s.key].error).filter(Boolean)[0];
+    out.error = first || 'upstream_fetch_failed';
+  }
+  return out;
+}
+
+/* ───────────────────────── Worker 본체 ───────────────────────── */
+function dateParam(url) {
+  const q = url.searchParams.get('date');
+  return validDateKey(String(q || '').trim()) ? String(q).trim() : kstToday();
+}
+
+async function handleToday(url, env) {
+  const date = dateParam(url);
+  const r = await collectEvents(date, env);
+
+  if (!r.ok && r.error === 'not_configured') {
+    return json({ ok: false, date, error: 'not_configured', events: [], calendars: r.calendars,
+      hint: 'Worker 설정의 변수 GCAL_ICS_URL (두 번째 캘린더는 GCAL_ICS_URL_2) 에 구글 캘린더 비공개 .ics 주소를 넣어 주세요.' });
+  }
+  if (!r.ok) {
+    return json({ ok: false, date, error: r.error, events: [], calendars: r.calendars }, 502);
+  }
+  const body = { ok: true, date, events: r.events, calendars: r.calendars };
+  if (r.partial) body.partial = true;
+  return json(body);
+}
+
+/* /health — 각 캘린더를 실제로 한 번 받아 오늘 일정 수까지 알려 준다(설정 화면에서 1·2번 따로 확인) */
+async function handleHealth(url, env) {
+  const date = dateParam(url);
+  const srcs = sourceList(env);
+  const calendars = emptyStatus(srcs);
+  const active = srcs.filter((s) => s.url);
+
+  if (!active.length) {
+    return json({ ok: true, configured: false, allOk: false, date, calendars });
   }
 
-  return json({ ok: true, date, events: eventsOnDate(events, date) });
+  const results = await Promise.all(active.map((s) => loadSource(s, date)));
+  let okCount = 0;
+  active.forEach((s, i) => {
+    const r = results[i];
+    const st = calendars[s.key];
+    if (r && r.ok) { st.ok = true; st.count = r.events.length; okCount++; }
+    else st.error = (r && r.error) || 'upstream_fetch_failed';
+  });
+
+  return json({ ok: true, configured: true, allOk: okCount === active.length,
+    sourcesOk: okCount, sourcesConfigured: active.length, date, calendars });
 }
 
 export default {
@@ -633,7 +766,7 @@ export default {
     path = path.replace(/\/+$/, '') || '/';
 
     if (path === '/health') {
-      return json({ ok: true, configured: Boolean(env && env.GCAL_ICS_URL) });
+      return handleHealth(url, env);
     }
     if (path === '/' || path === '/today') {
       return handleToday(url, env);
@@ -643,4 +776,5 @@ export default {
 };
 
 /* 테스트용: .ics 파서·반복 판정을 직접 부를 수 있게 내보낸다(Worker 동작에는 영향 없음) */
-export { parseICS, eventsOnDate, parseDateTime, parseRRule, startsOn, coversDate, unfoldBytes };
+export { parseICS, eventsOnDate, parseDateTime, parseRRule, startsOn, coversDate, unfoldBytes,
+  collectEvents, sourceList, cleanIcsUrl, sortByTime };

@@ -1,4 +1,15 @@
 <!doctype html>
+<!-- v69 (2026-11-28): **구글 캘린더 2개 연동**(서연 님 요청: "캘린더 종류 상관없이 시간 순서대로, 둘 다 없을 때만 '오늘은(내일은) 특별한 일정이 없어요.'").
+     ① Worker(`google-calendar-worker.js` v1.1)가 `GCAL_ICS_URL`(1번)과 `GCAL_ICS_URL_2`(2번)를 **병렬로** 받아
+     일정을 **하나의 목록으로 합쳐 종일 먼저·그다음 시작 시각 오름차순**으로 돌려준다 — 앱은 캘린더 구분 없이 그대로 띄운다
+     (`gcPickEvents`도 받은 뒤 한 번 더 시간순으로 정렬). 2번이 비어 있어도 1번만으로 그대로 동작한다(하위 호환).
+     ② `/today` 응답에 `calendars{cal1,cal2:{configured,ok,count,error}}` 를 담고, 한쪽이 실패해도 성공한 쪽 일정을
+     `ok:true · partial:true` 로 돌려준다. `/health` 도 각 캘린더를 실제로 한 번 받아 `cal1/cal2` 상태·오늘 건수를 알려 준다.
+     ③ ⚙️ 설정 → ⏰ 시간·휴일 → 📅 구글 캘린더 연동에 **캘린더 1 · 캘린더 2 각각의 상태**(연결됨 N건 / 미설정 / 오류 사유,
+     옛 Worker면 'Worker 업데이트 필요')를 보여 주고, 응답이 HTTP 오류여도 본문을 읽어 실패 사유를 살린다.
+     ④ 아이 화면(아침 `📅 오늘 일정` 띠 · `☀️ 오늘 하루` 브리핑 · 저녁 `🌙 내일 일정` 띠 · `🌙 내일 하루`)은
+     **두 캘린더 모두 0건일 때만** `오늘은 특별한 일정이 없어요.` / `내일은 특별한 일정이 없어요.` 를 띄우고,
+     한쪽 캘린더를 못 받았을 때는 '일부 일정을 확인하지 못했어요'로 알린다. 브리핑도 0건이면 📌 오늘 일정 줄에 이 문장을 보여 준다. -->
 <!-- v68.2 (2026-11-28): **점심 타이머 ↔ 화면 켜짐 유지 자동 연동**(서연 님 요청).
      `🍱 점심` → `▶ 시작`을 누른 그 터치 안에서 화면 켜짐 유지(wakeLock + 무음 반복 <video>)가 꺼져 있으면
      저절로 켜지고(같은 터치에서 응원 알림음 <audio> 프라이밍 → 화면 유지 영상 순서, 저녁 밥 먹기 ▶ 시작과 같은 순서),
@@ -1588,6 +1599,7 @@ body.bf-open #app{filter:blur(3px) saturate(.96)}
 .bf-sched-l .tx{display:block;flex:0 0 auto;line-height:1.1}
 .bf-sched-list{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
 .bf-sched-row{display:flex;align-items:center;gap:9px;min-width:0}
+.bf-sched-row.info .wh{color:#5A4A80}   /* v69: 0건·확인 중 안내 줄 */
 .bf-sched .tm{flex:0 0 auto;font-size:16px;font-weight:900;background:#fff;border:2.5px solid var(--ink);
   border-radius:10px;padding:0 8px;line-height:1.6;letter-spacing:-.4px;white-space:nowrap}
 .bf-sched .wh{flex:0 1 auto;min-width:0;font-size:16.5px;font-weight:900;letter-spacing:-.6px;white-space:nowrap;
@@ -1633,6 +1645,14 @@ body.bf-open #app{filter:blur(3px) saturate(.96)}
 .gc-box .set-sub{word-break:keep-all}   /* '하루의' 처럼 조사가 다음 줄로 떨어지지 않게 */
 .gc-status.ok{color:#1E7C35}
 .gc-status.err{color:#C0392B}
+/* v69: 캘린더 1·2 각각의 연결 상태 — 설정에서 어느 쪽이 연결됐는지 한눈에 */
+.gc-cals{display:flex;flex-direction:column;gap:3px;background:#fff;border:1.5px solid #DED6F7;border-radius:9px;padding:5px 8px}
+.gc-cal{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:#4A5768;letter-spacing:-.3px;line-height:1.4}
+.gc-cal-l{flex:0 0 58px;font-weight:900;color:#5B48B0;white-space:nowrap}
+.gc-cal-v{flex:1 1 auto;min-width:0;word-break:keep-all}
+.gc-cal-v.on{color:#1E7C35}
+.gc-cal-v.err{color:#C0392B}
+.gc-cal-v.off{color:#8A83A8}
 .bf-lock-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:6px}
 /* 1024×768 가로에서도 한 화면에 들어오게 조금 조인다 */
 @media (max-width:1080px),(max-height:800px){
@@ -2337,11 +2357,15 @@ body.ndm-open #app{filter:blur(3px) saturate(.94)}
       </div>
       <div class="gc-box" id="gc-box">
         <div class="gc-head"><span class="gc-t">📅 구글 캘린더 연동</span><span class="gc-badge" id="gc-badge">연결 전</span></div>
-        <span class="set-sub">구글 캘린더 <b>1개</b>의 비공개(.ics) 주소를 연결한 <b>Cloudflare Worker 주소</b>를 넣으면, 매일 아침 <b>☀️ 오늘 하루</b>의 <b>📌 오늘 일정</b>에 오늘 일정이 자동으로 떠요. (Worker 파일: <b>google-calendar-worker.js</b>)</span>
+        <span class="set-sub">구글 캘린더 <b>2개까지</b>의 비공개(.ics) 주소를 연결한 <b>Cloudflare Worker 주소</b> 하나를 넣으면, <b>☀️ 오늘 하루</b>의 <b>📌 오늘 일정</b>과 <b>📅 오늘 일정 · 🌙 내일 일정</b> 띠에 두 캘린더의 일정이 <b>시간 순서대로</b> 자동으로 떠요. (Worker 변수: <b>GCAL_ICS_URL</b> · 2번째 캘린더는 <b>GCAL_ICS_URL_2</b> — 2번째는 비워 두어도 1번만으로 동작해요 · Worker 파일: <b>google-calendar-worker.js</b>)</span>
         <div class="gc-row">
           <span class="gc-lb">Worker 주소</span>
           <input class="gc-input" id="gc-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://….workers.dev">
           <button class="set-btn sb-backup" id="btn-gc-sync" type="button">연결 확인 / 지금 불러오기</button>
+        </div>
+        <div class="gc-cals" id="gc-cals">
+          <div class="gc-cal"><span class="gc-cal-l">캘린더 1</span><span class="gc-cal-v" id="gc-cal1">연결 전</span></div>
+          <div class="gc-cal"><span class="gc-cal-l">캘린더 2</span><span class="gc-cal-v" id="gc-cal2">연결 전</span></div>
         </div>
         <span class="gc-status" id="gc-status"></span>
       </div>
@@ -8187,7 +8211,7 @@ document.getElementById('btn-affirm-auto').addEventListener('click',()=>{
    · 연결에 실패하면 '오늘 날짜로 받아 둔' 캐시만 쓴다 — 어제 일정이 오늘 뜨지 않게.
    · 브리핑에는 시간 일정 'HH:MM 제목', 종일 일정 '제목'으로 최대 4줄, 넘으면 '… 외 N개 더'.
    · 주소는 S.settings.googleCal={url} 에 저장하고 백업 JSON에도 담는다. */
-const GC={events:[],date:'',at:0,ok:false,loading:false,err:'',promise:null};
+const GC={events:[],date:'',at:0,ok:false,loading:false,err:'',promise:null,cals:null};
 function gcCleanUrl(v){
   let s=String(v==null?'':v).trim().replace(/\s+/g,'').replace(/\/+$/,'');
   if(!s)return '';
@@ -8231,7 +8255,35 @@ function gcPickEvents(arr){
     if(!title&&!time&&!allDay)return;                 /* 빈 항목은 버린다 */
     out.push({title:title||'일정',time,allDay,location:gcShort(e.location||'',60)});
   });
+  /* v69: 두 캘린더가 합쳐진 목록을 한 번 더 시간순으로(종일 먼저, 그다음 시작 시각) — 받는 순서가 어떻든 화면은 같다 */
+  out.sort((a,b)=>{
+    const at=a.allDay?-1:(+(a.time||'0').slice(0,2))*60+(+(a.time||'00').slice(3,5));
+    const bt=b.allDay?-1:(+(b.time||'0').slice(0,2))*60+(+(b.time||'00').slice(3,5));
+    return at-bt;
+  });
   return out;
+}
+/* v69: Worker가 알려 준 캘린더별 상태(캘린더 1·2) — 없으면 null(옛 Worker) */
+function gcPickCals(j){
+  const src=(j&&j.calendars&&typeof j.calendars==='object'&&!Array.isArray(j.calendars))?j.calendars:null;
+  if(!src)return null;
+  const out={};
+  ['cal1','cal2'].forEach(k=>{
+    const c=src[k];
+    if(!c||typeof c!=='object'||Array.isArray(c)){out[k]={known:false,configured:false,ok:false,count:0,error:''};return;}
+    out[k]={known:true,configured:c.configured===true,ok:c.ok===true,
+            count:Math.max(0,Math.round(Number(c.count)||0)),error:(typeof c.error==='string')?c.error:''};
+  });
+  return out;
+}
+/* v69: 설정해 둔 캔린더 중 받지 못한 것이 있는가 — 있으면 '일정 없음'을 단정하지 않는다 */
+function gcCalFail(cals){
+  if(!cals)return false;
+  return ['cal1','cal2'].some(k=>cals[k]&&cals[k].known&&cals[k].configured&&!cals[k].ok);
+}
+function gcCalConfigured(cals){
+  if(!cals)return 0;
+  return ['cal1','cal2'].filter(k=>cals[k]&&cals[k].known&&cals[k].configured).length;
 }
 /* 저장해 둔 오늘 일정 — 같은 Worker 주소로 받은 것이고 날짜가 오늘일 때만 쓴다 */
 function gcLoadCache(){
@@ -8245,23 +8297,24 @@ function gcLoadCache(){
     GC.events=gcPickEvents(c.events);
     GC.date=c.date;
     GC.at=Number(c.at)||0;
+    if(!GC.cals)GC.cals=gcPickCals({calendars:c.cals});   /* v69: 캘린더별 상태도 함께(없으면 옛 캐시) */
   }catch(e){}
 }
 function gcSaveCache(){
   const cfg=gcCfg();
   if(!cfg.url||GC.date!==todayKey())return;
-  try{localStorage.setItem(GC_CACHE_KEY,JSON.stringify({url:cfg.url,date:GC.date,at:GC.at,events:GC.events}));}catch(e){}
+  try{localStorage.setItem(GC_CACHE_KEY,JSON.stringify({url:cfg.url,date:GC.date,at:GC.at,events:GC.events,cals:GC.cals}));}catch(e){}
 }
 /* 주소를 바꾸거나 백업을 되살릴 때 — 받아 둔 일정·캐시를 버린다 */
 function gcReset(){
-  GC.events=[];GC.date='';GC.at=0;GC.ok=false;GC.err='';GC.loading=false;GC.promise=null;
+  GC.events=[];GC.date='';GC.at=0;GC.ok=false;GC.err='';GC.loading=false;GC.promise=null;GC.cals=null;
   try{localStorage.removeItem(GC_CACHE_KEY);}catch(e){}
   gctReset();              /* v66: 내일 일정 캐시도 함께 버린다 */
 }
 /* Worker에서 오늘 일정을 받아 온다 — 성공하면 캐시를 새로 쓰고, 실패하면 오늘 캐시를 그대로 쓴다 */
 function gcSync(force){
   const cfg=gcCfg();
-  if(!cfg.url){GC.events=[];GC.date='';GC.at=0;GC.ok=false;GC.err='';updateGcStatus();renderDayBand();return Promise.resolve(false);}
+  if(!cfg.url){GC.events=[];GC.date='';GC.at=0;GC.ok=false;GC.err='';GC.cals=null;updateGcStatus();renderDayBand();return Promise.resolve(false);}
   if(!force&&GC.ok&&GC.at&&Date.now()-GC.at<60000)return Promise.resolve(true);   /* 방금 받았으면 그대로 */
   if(GC.loading&&GC.promise)return GC.promise;
   gctSync(force);          /* v66: 오늘과 함께 내일 일정도 받아 온다(자체 1분 제한) */
@@ -8272,11 +8325,20 @@ function gcSync(force){
     if(typeof AbortController!=='undefined'){ctrl=new AbortController();tid=setTimeout(()=>{try{ctrl.abort();}catch(e){}},9000);}
   }catch(e){ctrl=null;}
   GC.promise=fetch(want+'/today?date='+encodeURIComponent(today),ctrl?{cache:'no-store',signal:ctrl.signal}:{cache:'no-store'})
-    .then(r=>{if(!r||!r.ok)throw new Error('HTTP '+(r?r.status:'0'));return r.json();})
+    .then(r=>{
+      /* v69: Worker가 502로 답해도 **본문을 읽는다** — 어느 캘린더가 왜 실패했는지(calendars)를 살리기 위해 */
+      if(!r)throw new Error('HTTP 0');
+      return r.json().catch(()=>null).then(j=>{
+        if(!j||typeof j!=='object')throw new Error('HTTP '+r.status);
+        return j;
+      });
+    })
     .then(j=>{
       if(gcCfg().url!==want)return false;      /* 받는 사이 주소를 바꿨으면 이 응답은 버린다 */
-      if(!j||j.ok!==true||!Array.isArray(j.events)){
-        const code=(j&&typeof j.error==='string')?j.error:'bad_response';
+      const cals=gcPickCals(j);
+      if(cals)GC.cals=cals;                    /* 두 캘린더 상태는 성공·실패 모두 남긴다 */
+      if(j.ok!==true||!Array.isArray(j.events)){
+        const code=(typeof j.error==='string')?j.error:'bad_response';
         throw new Error('worker:'+code);      /* Worker가 알려 준 이유를 상태 문구로 살린다 */
       }
       GC.events=gcPickEvents(j.events);
@@ -8306,37 +8368,80 @@ function gcBriefItems(){
   if(GC.date!==todayKey())return [];
   return (GC.events||[]).map(ev=>({t:ev.allDay?'':ev.time, w:gcShort(ev.title||'일정',44)}));
 }
-/* ⚙️ 설정의 연결 상태 문구·알약 — 연결 전 / 연결됨 · 오늘 N건 / 오류 */
+/* ⚙️ 설정의 연결 상태 문구·알약 — 연결 전 / 연결됨 · 오늘 N건 / 오류, 그리고 캘린더 1·2 각각 */
+function gcErrText(code){
+  const e=String(code||'');
+  if(e.indexOf('not_ics')>=0)return '.ics 주소가 아니에요';
+  if(/upstream_http_(401|403|404)/.test(e))return '주소가 막혔거나 바뀌었어요';
+  if(/upstream_http_/.test(e))return '구글 응답 오류';
+  if(e.indexOf('parse_failed')>=0)return '일정을 읽지 못했어요';
+  if(e.indexOf('read_failed')>=0)return '읽지 못했어요';
+  if(e.indexOf('fetch_failed')>=0)return '연결 실패';
+  if(e.indexOf('timeout')>=0)return '시간 초과';
+  return '받지 못했어요';
+}
+/* v69: 캘린더 1·2 각각의 상태 줄 — 연결됨 N건 / 미설정 / 오류 사유 / Worker 업데이트 필요 */
+function gcCalRow(id,k,cals,cfg){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.classList.remove('on','err','off');
+  if(!cfg.url){el.textContent='연결 전';el.classList.add('off');return;}
+  const c=cals&&cals[k];
+  if(!cals){                       /* 옛 Worker(1.0) — 캘린더별 상태를 알려 주지 않는다 */
+    if(k==='cal1'){
+      const n=GC.date===todayKey()?(GC.events||[]).length:0;
+      if(GC.ok&&GC.date===todayKey()){el.textContent='연결됨 · 오늘 '+n+'건';el.classList.add('on');}
+      else{el.textContent='오류';el.classList.add('err');}
+    }else{
+      el.textContent='Worker 업데이트 필요 (새 google-calendar-worker.js 배포)';el.classList.add('off');
+    }
+    return;
+  }
+  if(!c||!c.known){el.textContent='확인 전';el.classList.add('off');return;}
+  if(!c.configured){
+    el.textContent=(k==='cal2')?'미설정 — Worker 변수 GCAL_ICS_URL_2를 넣으면 켜져요':'미설정 — Worker 변수 GCAL_ICS_URL';
+    el.classList.add('off');return;
+  }
+  if(c.ok){el.textContent='연결됨 · 오늘 '+c.count+'건';el.classList.add('on');return;}
+  el.textContent='오류 · '+gcErrText(c.error);el.classList.add('err');
+}
 function updateGcStatus(){
   const badge=document.getElementById('gc-badge'),st=document.getElementById('gc-status');
   if(!badge||!st)return;
-  const cfg=gcCfg();
+  const cfg=gcCfg(),cals=GC.cals;
+  gcCalRow('gc-cal1','cal1',cals,cfg);
+  gcCalRow('gc-cal2','cal2',cals,cfg);
   badge.classList.remove('on','err');st.classList.remove('ok','err');
   if(!cfg.url){
     badge.textContent='연결 전';
-    st.textContent='Worker 주소를 넣으면 ☀️ 오늘 하루의 📌 오늘 일정에 구글 캘린더 일정이 자동으로 떠요.';
+    st.textContent='Worker 주소를 하나 넣으면 ☀️ 오늘 하루의 📌 오늘 일정과 📅 일정 띠에 두 캘린더 일정이 시간 순서대로 자동으로 떠요.';
     return;
   }
   if(GC.loading){badge.textContent='확인 중';st.textContent='구글 캘린더에서 오늘 일정을 받아 오는 중…';return;}
   const n=GC.date===todayKey()?(GC.events||[]).length:0;
+  const fail=gcCalFail(cals);
+  const two=gcCalConfigured(cals)>=2;
   if(GC.ok&&GC.date===todayKey()){
     const d=new Date(GC.at||Date.now());
     const hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
     badge.textContent='연결됨 · 오늘 '+n+'건';badge.classList.add('on');st.classList.add('ok');
-    st.textContent='오늘 일정 '+n+'건을 '+hm+'에 받았어요. 구글 캘린더에 넣은 일정이 브리핑에 저절로 떠요.';
+    let tx='오늘 일정 '+n+'건을 '+hm+'에 받았어요.';
+    tx+=two?' 캘린더 1·2 일정을 시간 순서대로 보여 줘요.':' 구글 캘린더에 넣은 일정이 저절로 떠요.';
+    if(fail)tx+=' 한 캘린더는 지금 받지 못했어요 — 받은 일정만 보여 줘요.';
+    st.textContent=tx;
     return;
   }
   badge.textContent='오류';badge.classList.add('err');st.classList.add('err');
   const err=String(GC.err||'');
   if(err.indexOf('not_configured')>=0){
-    st.textContent='Worker에는 연결됐는데 구글 캘린더 비공개 주소(GCAL_ICS_URL)가 아직 없어요 — Cloudflare Worker 설정에 넣어 주세요.';
+    st.textContent='Worker에는 연결됐는데 구글 캘린더 비공개 주소가 아직 없어요 — Cloudflare Worker 설정에 GCAL_ICS_URL(1번째)·GCAL_ICS_URL_2(2번째, 선택)을 넣어 주세요.';
     return;
   }
   if(/upstream_http_(401|403|404)/.test(err)){
-    st.textContent='구글 캘린더가 주소를 받아 주지 않았어요 — 비공개 주소가 바뀌었는지 확인해 Worker의 GCAL_ICS_URL을 새 주소로 고쳐 주세요.';
+    st.textContent='구글 캘린더가 주소를 받아 주지 않았어요 — 비공개 주소가 바뀌었는지 확인해 Worker의 GCAL_ICS_URL·GCAL_ICS_URL_2를 새 주소로 고쳐 주세요.';
     return;
   }
-  if(n)st.textContent='지금은 연결하지 못했어요 — 오늘 받아 둔 일정 '+n+'건을 브리핑에 보여 주고 있어요.';
+  if(n)st.textContent='지금은 연결하지 못했어요 — 오늘 받아 둔 일정 '+n+'건을 보여 주고 있어요.';
   else st.textContent='구글 캘린더 Worker에 연결하지 못했어요. 주소를 확인하고 [연결 확인 / 지금 불러오기]를 눌러 주세요.';
 }
 /* ⚙️ 설정 입력칸 — 주소를 넣으면 저장하고, [연결 확인]으로 지금 받아 온다 */
@@ -8398,7 +8503,7 @@ function updateGcStatus(){
      날짜와 함께 넣고, 연결에 실패하면 그 날짜일 때만 캐시를 쓴다. 저절로 뜨는 팝업은 없다 — 누를 때만. */
 const GCT_CACHE_KEY='morningDashboard.googleCalTomorrow.v1';
 const NDW_CACHE_KEY='morningDashboard.tomorrowWeather.v1';
-const GCT={events:[],date:'',at:0,ok:false,loading:false,err:'',promise:null};
+const GCT={events:[],date:'',at:0,ok:false,loading:false,err:'',promise:null,cals:null};
 const NDW={ok:false,date:'',at:0,code:null,lo:null,hi:null,p:null,loading:false,promise:null};
 var ndmOpen=false;
 
@@ -8413,16 +8518,16 @@ function amEvents(){return amHasData()?(GC.events||[]):[];}
 /* 지금 모드의 띠 데이터 — 저녁이면 내일, 아침이면 오늘 */
 function bandData(){
   return isEveMode()
-    ? {evs:ndEvents(),has:ndHasData(),loading:!!GCT.loading}
-    : {evs:amEvents(),has:amHasData(),loading:!!GC.loading};
+    ? {evs:ndEvents(),has:ndHasData(),loading:!!GCT.loading,cals:GCT.cals}
+    : {evs:amEvents(),has:amHasData(),loading:!!GC.loading,cals:GC.cals};
 }
 function bandEvents(){return bandData().evs;}
-/* 띠의 상태 — off(숨김) · wait(받아 오는 중) · none(일정 0건) · ev(일정 있음) */
+/* 띠의 상태 — off(숨김) · wait(받아 오는 중) · none(두 캘린더 모두 0건) · warn(한 캘린더를 못 받음) · ev(일정 있음) */
 function ndState(){
   const cfg=gcCfg();
   if(!cfg.url)return 'off';
   const d=bandData();
-  if(d.has)return d.evs.length?'ev':'none';
+  if(d.has)return d.evs.length?'ev':(gcCalFail(d.cals)?'warn':'none');
   return d.loading?'wait':'off';
 }
 
@@ -8435,22 +8540,23 @@ function gctLoadCache(){
     if(!c||typeof c!=='object'||!Array.isArray(c.events))return;
     if(c.url!==cfg.url||c.date!==tomorrowKey())return;
     GCT.events=gcPickEvents(c.events);GCT.date=c.date;GCT.at=Number(c.at)||0;
+    if(!GCT.cals)GCT.cals=gcPickCals({calendars:c.cals});   /* v69: 캘린더별 상태도 함께 */
   }catch(e){}
 }
 function gctSaveCache(){
   const cfg=gcCfg();
   if(!cfg.url||GCT.date!==tomorrowKey())return;
-  try{localStorage.setItem(GCT_CACHE_KEY,JSON.stringify({url:cfg.url,date:GCT.date,at:GCT.at,events:GCT.events}));}catch(e){}
+  try{localStorage.setItem(GCT_CACHE_KEY,JSON.stringify({url:cfg.url,date:GCT.date,at:GCT.at,events:GCT.events,cals:GCT.cals}));}catch(e){}
 }
 function gctReset(){
-  GCT.events=[];GCT.date='';GCT.at=0;GCT.ok=false;GCT.err='';GCT.loading=false;GCT.promise=null;
+  GCT.events=[];GCT.date='';GCT.at=0;GCT.ok=false;GCT.err='';GCT.loading=false;GCT.promise=null;GCT.cals=null;
   try{localStorage.removeItem(GCT_CACHE_KEY);}catch(e){}
   renderDayBand();
 }
 function gctSync(force){
   const cfg=gcCfg();
   if(!cfg.url){
-    GCT.events=[];GCT.date='';GCT.at=0;GCT.ok=false;GCT.err='';GCT.loading=false;GCT.promise=null;
+    GCT.events=[];GCT.date='';GCT.at=0;GCT.ok=false;GCT.err='';GCT.loading=false;GCT.promise=null;GCT.cals=null;
     renderDayBand();return Promise.resolve(false);
   }
   if(!force&&GCT.ok&&GCT.at&&Date.now()-GCT.at<60000)return Promise.resolve(true);   /* 방금 받았으면 그대로 */
@@ -8463,11 +8569,19 @@ function gctSync(force){
     if(typeof AbortController!=='undefined'){ctrl=new AbortController();tid=setTimeout(()=>{try{ctrl.abort();}catch(e){}},9000);}
   }catch(e){ctrl=null;}
   GCT.promise=fetch(want+'/today?date='+encodeURIComponent(tmr),ctrl?{cache:'no-store',signal:ctrl.signal}:{cache:'no-store'})
-    .then(r=>{if(!r||!r.ok)throw new Error('HTTP '+(r?r.status:'0'));return r.json();})
+    .then(r=>{
+      if(!r)throw new Error('HTTP 0');
+      return r.json().catch(()=>null).then(j=>{
+        if(!j||typeof j!=='object')throw new Error('HTTP '+r.status);
+        return j;
+      });
+    })
     .then(j=>{
       if(gcCfg().url!==want)return false;          /* 받는 사이 주소를 바꿨으면 이 응답은 버린다 */
-      if(!j||j.ok!==true||!Array.isArray(j.events)){
-        const code=(j&&typeof j.error==='string')?j.error:'bad_response';
+      const cals=gcPickCals(j);
+      if(cals)GCT.cals=cals;                      /* v69: 두 캘린더 상태 */
+      if(j.ok!==true||!Array.isArray(j.events)){
+        const code=(typeof j.error==='string')?j.error:'bad_response';
         throw new Error('worker:'+code);
       }
       GCT.events=gcPickEvents(j.events);
@@ -8593,10 +8707,12 @@ function renderDayBand(){
   const md=(d.getMonth()+1)+'/'+d.getDate(), dw=WEEK[d.getDay()];
   const name=am?'오늘':'내일';
   /* v67: '자세히 보기' 없이 띠 전체가 버튼 — 일정이 있거나 0건이어도 눌러서 여는 건 같다 */
-  const act=(st==='ev'||st==='none');
+  /* v69: '오늘은(내일은) 특별한 일정이 없어요.'는 **두 캘린더 모두 0건**일 때만 — 한쪽을 못 받았으면 그렇다고 알린다 */
+  const act=(st==='ev'||st==='none'||st==='warn');
   let mid='';
   if(st==='ev')mid='<span class="nd-evs"></span>';
-  else if(st==='none')mid='<span class="nd-none">특별한 일정 없어요</span>';
+  else if(st==='none')mid='<span class="nd-none">'+name+'은 특별한 일정이 없어요.</span>';
+  else if(st==='warn')mid='<span class="nd-wait">일부 일정을 확인하지 못했어요</span>';
   else mid='<span class="nd-wait">일정 확인 중…</span>';
   band.innerHTML=
     '<span class="nd-ic" aria-hidden="true">📅</span>'+
@@ -8609,9 +8725,11 @@ function renderDayBand(){
   band.classList.remove('hidden');
   band.setAttribute('tabindex',act?'0':'-1');
   band.setAttribute('role',act?'button':'group');
-  band.setAttribute('aria-label',act
+  const aria=st==='ev'
     ? name+' 일정 '+evs.length+'건 · '+evs.map(e=>(e.allDay?'종일 ':e.time+' ')+(e.title||'일정')).join(', ')
-    : (st==='none'?(name+'은 특별한 일정이 없어요'):(name+' 일정 확인 중')));
+    : (st==='none'?(name+'은 특별한 일정이 없어요.')
+      : (st==='warn'?'일부 일정을 확인하지 못했어요':name+' 일정 확인 중'));
+  band.setAttribute('aria-label',aria);
   if(act)fitNdChips();
 }
 
@@ -8701,8 +8819,13 @@ function fillNextday(){
                                          :'내일 일정을 <b>확인하지 못했어</b> — 잠시 뒤 다시 열어 봐 🌙';
     ndEl('ndm-say-s').textContent=GCT.loading?'구글 캘린더에서 내일 일정을 받아 오는 중이에요':'구글 캘린더 연결을 확인해 주세요';
   }else{
-    ndEl('ndm-say').innerHTML='내일은 <b>특별한 일정이 없어</b> — 마음 편히 쉬고 일찍 자자 🌙';
-    ndEl('ndm-say-s').textContent='내일은 챙길 일정이 없어요';
+    if(gcCalFail(GCT.cals)){
+      ndEl('ndm-say').innerHTML='내일 일정을 <b>다 확인하지 못했어</b> — 조금 뒤 다시 열어 보자 🌙';
+      ndEl('ndm-say-s').textContent='한 캘린더의 일정을 받지 못했어요';
+    }else{
+      ndEl('ndm-say').innerHTML='내일은 <b>특별한 일정이 없어요</b> — 마음 편히 쉬고 일찍 자자 🌙';
+      ndEl('ndm-say-s').textContent='내일은 챙길 일정이 없어요';
+    }
   }
   /* 📌 내일 일정 — 없으면 그 자리에 한 줄로 알린다 */
   const list=ndEl('ndm-sched-list');
@@ -8714,7 +8837,8 @@ function fillNextday(){
       (evs.length>4?'<div class="bf-sched-more">… 외 '+(evs.length-4)+'개 더</div>':'');
   }else{
     const msg=!cfg.url?'구글 캘린더를 연결하면 내일 일정이 저절로 떠요'
-            :(!loaded?(GCT.loading?'내일 일정 확인 중…':'내일 일정을 확인하지 못했어요'):'특별한 일정 없어요');
+            :(!loaded?(GCT.loading?'내일 일정 확인 중…':'내일 일정을 확인하지 못했어요')
+              :(gcCalFail(GCT.cals)?'일부 일정을 확인하지 못했어요':'내일은 특별한 일정이 없어요.'));
     list.innerHTML='<div class="bf-sched-row info"><span class="wh">'+escHtml(msg)+'</span></div>';
   }
   /* 🌤️ 내일 날씨 한 줄 */
@@ -8959,9 +9083,10 @@ function fillBrief(){
     carry.innerHTML='<span class="bf-carry-l">오늘 챙길 것</span><span class="bf-chip b">🎒 가방</span>';
   }
 
-  /* ── 오늘 일정: 📅 v65 구글 캘린더의 오늘 일정. 없으면 줄 자체가 없다 ── */
+  /* ── 오늘 일정: 📅 v65 구글 캘린더의 오늘 일정. v69: 두 캘린더 모두 0건이면 그렇다고 한 줄로 알린다 ── */
   const box=bfEl('bf-sched'),list=bfEl('bf-sched-list');
   const items=gcBriefItems();
+  const gcfg=gcCfg();
   if(items.length){
     const shown=items.slice(0,4);
     list.innerHTML=shown.map(o=>
@@ -8970,10 +9095,18 @@ function fillBrief(){
       `<span class="wh">${escHtml(o.w||'일정')}</span>`+
       (o.n?`<span class="nd">${escHtml(o.n)}</span>`:'')+`</div>`).join('')+
       (items.length>4?`<div class="bf-sched-more">… 외 ${items.length-4}개 더</div>`:'');
+    list.dataset.empty='';
     box.classList.remove('hidden');
   }else{
-    list.innerHTML='';
-    box.classList.add('hidden');
+    /* 연결 전이면 줄 자체를 숨기고(옛 모양), 연결했는데 0건·확인 중·일부 실패면 그 사실을 한 줄로 보여 준다 */
+    let msg='';
+    if(!gcfg.url)msg='';
+    else if(!amHasData())msg=GC.loading?'오늘 일정 확인 중…' : '오늘 일정을 확인하지 못했어요';
+    else if(gcCalFail(GC.cals))msg='일부 일정을 확인하지 못했어요';
+    else msg='오늘은 특별한 일정이 없어요.';
+    list.innerHTML=msg?`<div class="bf-sched-row info"><span class="wh">${escHtml(msg)}</span></div>`:'';
+    list.dataset.empty=msg?'1':'';
+    box.classList.toggle('hidden',!msg);
   }
 
   /* ── 말풍선 안 '[오늘 옷]' 노란 줄 (v63: 맨 아래 작은 옷차림 줄을 여기로 옮겼다) ──
