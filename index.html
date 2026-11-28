@@ -1,4 +1,11 @@
 <!doctype html>
+<!-- v68.2 (2026-11-28): **점심 타이머 ↔ 화면 켜짐 유지 자동 연동**(서연 님 요청).
+     `🍱 점심` → `▶ 시작`을 누른 그 터치 안에서 화면 켜짐 유지(wakeLock + 무음 반복 <video>)가 꺼져 있으면
+     저절로 켜지고(같은 터치에서 응원 알림음 <audio> 프라이밍 → 화면 유지 영상 순서, 저녁 밥 먹기 ▶ 시작과 같은 순서),
+     `🍚 먹기 완료!`·30분 만료(`⏰ 시간 끝`)·보호자 인정에서 저절로 꺼진다. `⏸ 멈춤`은 잠깐 멈춘 것이라 끄지 않는다.
+     화면 유지는 시각·루틴 기록에서 매번 다시 계산하는 기존 구조 그대로라, 아침·저녁 루틴이 아직 화면을 필요로 하면
+     점심이 끝나도 그쪽 유지는 남는다(남의 유지를 끄지 않음). 5·10·15·19·20·25·29분 팡파레가 화면 유지 영상 때문에
+     무음으로 빠지지 않도록 <audio> 폴백 경로를 보강했다. UI·문구 변화 없음. -->
 <!-- v68.1 (2026-11-28): **점심 타이머 팝업(#modal-lunch) 아래에 늘 붙어 있던 파트너 포켓몬 응원 줄을 없앴다**(서연 님 요청).
      팝업 안에는 `🍱 점심 먹기` 머리·`남은 시간 30:00`+`⚡ 20분 이내 +10 보너스` 배지·`▶ 시작`/`🍚 먹기 완료!`
      두 버튼만 남는다(높이도 그만큼 줄어 1180×820 454→343px · 1024×768 404→305px). 파트너가 화면 가운데에서 20초 응원하는
@@ -3939,6 +3946,10 @@ function cheerPlayAudio(){                      /* 폴백: Web Audio가 안 살�
     a.muted=false;try{a.volume=1;}catch(e){}
     try{a.currentTime=0;}catch(e){}
     const p=a.play();if(p&&p.catch)p.catch(()=>{});
+    /* 🍱 v68.2: 점심 타이머는 화면 유지 무음 영상(wlVideo)이 30분 내내 돌기 때문에, 소리 나는
+       <audio>가 시작되며 그 영상을 밀어냈을 수 있다. 팡파레가 끝난 뒤(1.4초) 화면 유지가 아직
+       필요하면 영상을 다시 붙여, 응원 알림음과 화면 유지가 서로를 끄지 않게 한다. */
+    setTimeout(()=>{try{if(!wlMediaHold&&!wlVideoOn&&wakeNeeded())startWlVideo(false);}catch(e){}},1400);
     return true;
   }catch(e){return false;}
 }
@@ -5398,7 +5409,9 @@ function eveWakeRead(){
   const ev=eveState(todayKey());
   return !(ev.tasks.eve_kbook&&ev.tasks.eve_ebook);   /* 두 책 모두 완료 → 해제 */
 }
-function shouldWake(){return morningWakeNeeded()||eveWakeMeal()||eveWakeShower()||eveWakeRead();}
+/* 🍱 v68.2: 점심 타이머도 화면 유지 조건에 들어간다 — ▶ 시작부터 🍚 먹기 완료/30분 끝까지
+   (자세한 판정은 아래 lunchWakeNeeded — 시각·기록에서 매번 다시 계산하는 이 앱의 방식 그대로) */
+function shouldWake(){return morningWakeNeeded()||eveWakeMeal()||eveWakeShower()||eveWakeRead()||lunchWakeNeeded();}
 function wakeNeeded(){return shouldWake();}
 function wakeLockUsable(){
   try{return !!(navigator.wakeLock&&typeof navigator.wakeLock.request==='function');}catch(e){return false;}
@@ -9152,6 +9165,40 @@ function lunchMinutes(){
 }
 function lunchWindowNow(){const m=lunchMinutes();return m>=LUNCH_FROM_M&&m<=LUNCH_TO_M;}
 function lunchEligible(){return isRestDay()&&!isEveMode()&&lunchWindowNow();}
+/* ── 🍱 v68.2: 점심 타이머 ↔ 화면 켜짐 유지 자동 연동 ─────────────────────
+   이 앱의 화면 유지는 '손으로 켜는 스위치'가 아니라 **지금 시각·루틴 기록에서 매번 다시 계산하는 조건**
+   (shouldWake → wakeNeeded)이고, 조건이 참이면 터치 제스처 안에서 wakeLock + 무음 반복 <video>를 잡고
+   거짓이 되면 tickWake가 놓아 준다. 그래서 점심용 스위치를 따로 만들지 않고 이 조건에 점심을 더한다:
+     · ▶ 시작 ~ 타이머가 흐르는 동안            → 화면 유지 ON(그 터치 안에서 바로)
+     · ⏸ 멈춤                                   → 끄지 않는다(잠깐 멈춘 것). 점심 시간대 10:30~15:59 를 넘기면 빠진다
+     · 🍚 먹기 완료! / 30분 만료(⏰ 시간 끝) / 보호자 인정 → 화면 유지 OFF(tickWake가 다른 루틴을 다시 본다)
+   아침·저녁 루틴이 아직 화면을 필요로 하면(wakeNeeded가 참) 그쪽 유지는 그대로 남는다 —
+   '점심이 켠 경우만 끈다'가 기록에서 저절로 지켜진다. */
+let lunchAutoWake=false;            /* 이 화면 유지를 점심이 켠 것인지(표시·검증용 · 저장하지 않음) */
+function lunchWakeNeeded(){
+  try{
+    if(typeof LUNCH_SEC!=='number')return false;      /* 초기 실행 중 아직 준비 전이면 관여하지 않음 */
+    if(!isRestDay())return false;                     /* 쉬는 날 아침 화면의 점심 타이머만 */
+    const d=day(todayKey());
+    const t=d&&d.lunch;
+    if(!t||typeof t!=='object'||Array.isArray(t))return false;   /* 점심을 시작한 적 없음 → 관여하지 않음 */
+    if(t.done)return false;                           /* 🍚 먹기 완료 → 해제 */
+    if(t.ended===true)return false;                   /* ⏰ 30분이 다 지나 잠김 → 해제 */
+    const left=Number(t.left);
+    if(Number.isFinite(left)&&left<=0&&!t.running)return false;
+    /* 타이머가 실제로 흐르는 동안은 유지 — 15:5x에 시작해 16:00에 화면이 저녁으로 넘어가도 식사 중이다 */
+    if(t.running)return true;
+    if(isEveMode())return false;                      /* ⏸ 멈춘 채 저녁 화면으로 넘어가면 놓는다 */
+    const ran=!!t.ran||(Number.isFinite(left)&&left<LUNCH_SEC);
+    return !!ran&&lunchWindowNow();                   /* ⏸ 멈춤: 점심 시간대(10:30~15:59) 안에서만 유지 */
+  }catch(e){return false;}
+}
+/* 점심 쪽에서 화면 유지를 다시 판단시킨다(on=false면 놓아 줄 수 있게).
+   tickWake가 wakeNeeded()를 다시 보므로 점심이 켠 것만 꺼지고 다른 루틴 유지는 남는다. */
+function lunchWakeSync(on){
+  lunchAutoWake=!!on;
+  try{tickWake();}catch(e){}
+}
 /* 오늘의 점심 기록 — d.lunch={left,running,since,ended,ran,done,bonus,cheer[]} */
 function lunchRec(){
   const d=day(todayKey());
@@ -9257,12 +9304,16 @@ function lunchToggle(){
   const t=lunchRec();
   if(t.done){toast('오늘 점심 먹기는 이미 완료했어요');return;}
   if(t.running){
+    /* ⏸ 멈춤 — 일시정지일 뿐이라 화면 유지는 끄지 않는다(점심 시간대가 지나면 저절로 해제) */
     t.left=lunchLeft();t.running=false;t.since=null;
   }else{
     t.running=true;t.since=Date.now();t.ran=true;
     if(t.left>=LUNCH_SEC-1)cheerReset(t);            /* 처음부터 새로 시작 → 응원 시점도 처음부터 */
     /* v66.1과 같이 '시작' 터치 안에서 응원 알림음 <audio>를 프라이밍해 5분 뒤에도 소리가 나게 */
     try{if(soundUnlocked||S.settings.sound)cheerPrime();}catch(e){}
+    /* 🍱 v68.2: 같은 터치 안에서 화면 켜짐 유지도 시작한다(꺼져 있을 때만 실제로 켜진다).
+       순서는 저녁 '밥 먹기 ▶ 시작'(timerAct)과 같다 — 소리 프라이밍이 먼저 끝나고 무음 영상·wakeLock이 붙는다. */
+    try{wakeOnCardTap();lunchAutoWake=true;}catch(e){}
   }
   save();lunchPaint();renderLunch();
   const sm=document.getElementById('modal-settings');
@@ -9279,6 +9330,7 @@ function lunchFinish(){
   t.done=true;
   const d=day(todayKey());recalcExp(d);save();
   if(cheerKey==='lunch')cheerHide();
+  lunchWakeSync(false);              /* 🍱 v68.2: 먹기 완료 → 점심이 켠 화면 켜짐 유지 해제 */
   playDoneSound();
   renderExp();lunchPaint();renderLunch();
   const sm=document.getElementById('modal-settings');
@@ -9317,6 +9369,7 @@ function lunchBeat(){
       t.left=0;t.running=false;t.since=null;t.ended=true;
       save();
       if(cheerKey==='lunch')cheerHide();
+      lunchWakeSync(false);          /* 🍱 v68.2: 30분이 다 지나 ⏰ 시간 끝 → 점심 화면 유지 해제 */
       const sm=document.getElementById('modal-settings');
       if(sm&&!sm.classList.contains('hidden'))renderSettingsMissedTasks();
       lunchPaint();
@@ -9355,6 +9408,7 @@ function grantLunch(){
   t.left=Math.max(0,t.left);t.running=false;t.since=null;t.done=true;t.bonus=false;   /* 인정은 기본 +10만 */
   const d=day(todayKey());recalcExp(d);save();
   if(cheerKey==='lunch')cheerHide();
+  lunchWakeSync(false);              /* 🍱 v68.2: 보호자 인정으로 끝나도 점심 화면 유지 해제 */
   renderExp();lunchPaint();renderLunch();renderSettingsMissedTasks();
   if(catchGuard(snap))return;
   toast(`인정! 🍱 점심 먹기 +${EXP_PER_TASK} EXP`);
@@ -9364,6 +9418,7 @@ function resetLunch(){
   const t=lunchRec();
   t.left=LUNCH_SEC;t.running=false;t.since=null;t.ended=false;t.ran=false;t.done=false;t.bonus=false;
   cheerReset(t);if(cheerKey==='lunch')cheerHide();
+  lunchWakeSync(false);              /* 🍱 v68.2: 초기화로 '시작 안 함'이 되면 점심 화면 유지도 놓는다 */
   save();lunchPaint();renderLunch();renderSettingsMissedTasks();
   toast('↺ 점심 먹기 시간을 처음으로 되돌렸어요');
 }
