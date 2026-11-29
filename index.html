@@ -1,4 +1,10 @@
 <!doctype html>
+<!-- v71 (2026-11-29): ☁️ **클라우드 자동 백업**을 붙였다(서연 님 요청). Cloudflare Worker(`downloads/cloud-backup-worker.js`, KV)에
+     도감·기록·설정을 통째로 보낸다. ① 슬롯은 **정오 12:00 · 자정 00:00** — 앱이 켜져 있으면 1분마다 확인해 슬롯 시각이 지나면 저장하고,
+     꺼져 있었으면 그 슬롯 시각이 지난 뒤 처음 열 때 저장한다(슬롯 id를 기기에 남겨 한 슬롯에 한 번). ② 보호자가 설정을 바꾸거나
+     포켓몬을 새로 잡았을 때는 6초 디바운스로 한 번 더 — **아이가 할 일 완료 버튼만 눌렀을 때는 즉시 덮어쓰지 않는다**(서명이 그대로면 보내지 않음).
+     ③ ⚙️ 설정 → ⚙️ 시스템에 Worker 주소·백업 코드·`연결 확인`·`지금 백업`·최근 3개 시점 목록과 각 `복원` 버튼. ④ 복원은 `.json` 백업과
+     같은 `parseBackup`/`applyBackup` 경로. 주소·코드는 `S.settings`가 아닌 기기 저장소의 별도 키(`morningDashboard.cloudBackup.v1`)에만 둔다. -->
 <!-- v70 (2026-11-29): 식사 타이머 응원 알림음이 '어떤 때는 나고 어떤 때는 안 나던' 문제와 피카츄 효과음이
      '피카'에서 끊기던 문제의 뿌리를 함께 고쳤다 — iPadOS의 **하나뿐인 오디오 세션**을 ① 무음 화면유지
      `<video>`(소리 트랙 있음)가 되찾아 가고 ② 응원음 쪽은 제스처 없는 재생 권한을 실제로 얻은 적이 없었다.
@@ -2548,6 +2554,21 @@ body.ndm-open #app{filter:blur(3px) saturate(.94)}
         <button class="set-btn sb-backup" id="btn-backup-load">📂 백업 파일 불러오기</button>
       </div>
     </div>
+    <div class="set-row" style="flex-direction:column;align-items:stretch;background:#F1F7FF;border:2px solid #CBDDF2;border-radius:12px;padding:8px 10px;margin:2px 0 4px">
+      <span>☁️ 클라우드 자동 백업 <b style="font-size:12px;color:#1d5cad">· 정오 12:00 · 자정 00:00</b></span>
+      <span class="set-sub">정오·자정마다 이 태블릿의 도감·기록을 Cloudflare에 자동 저장해요(최근 3개 시점 보관). 주소와 백업 코드를 넣은 기기에서만 동작하고, 아이가 할 일을 완료하는 것만으로는 바로 덮어쓰지 않아요.</span>
+      <div class="vac-row" style="margin-top:6px">
+        <input type="url" id="set-cb-url" class="set-date" style="flex:1;min-width:180px" placeholder="https://cloud-backup.계정.workers.dev" inputmode="url" autocomplete="off" spellcheck="false" aria-label="클라우드 백업 Worker 주소">
+        <input type="password" id="set-cb-code" class="set-date" style="flex:0 0 150px" placeholder="백업 코드" autocomplete="new-password" spellcheck="false" aria-label="개인 백업 코드">
+      </div>
+      <div class="set-inc" style="margin-top:6px">
+        <button class="set-btn sb-backup" id="btn-cb-check" type="button">연결 확인</button>
+        <button class="set-btn sb-backup" id="btn-cb-now" type="button">☁️ 지금 백업</button>
+        <button class="set-btn sb-backup" id="btn-cb-list" type="button">목록 새로고침</button>
+      </div>
+      <div class="set-sub" id="cb-state" style="margin-top:5px">아직 클라우드에 백업한 적이 없어요</div>
+      <div id="cb-slots" style="margin-top:4px"></div>
+    </div>
     <div class="set-row" style="flex-direction:column;align-items:stretch;background:#FFF7F3;border:2px solid #F3D9CB;border-radius:12px;padding:8px 10px;margin:2px 0 0">
       <span>🧪 테스트 · 초기화 <b style="font-size:12px;color:#A63D12">· 보호자용</b></span>
       <span class="set-sub">테스트용 버튼이에요. 맨 아래 <b>초기화</b> 두 가지는 되돌릴 수 없어요.</span>
@@ -3161,7 +3182,7 @@ function renderStudyList(){
   if(!box)return;
   box.innerHTML=studyItems(todayDow()).map(x=>`<span class="study-pill"><span class="mini-ball" aria-hidden="true"></span><span class="pill-tx">${escHtml(x)}</span></span>`).join('');
 }
-function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){} cbWatch();}
 function day(k){
   if(!S.days[k])S.days[k]={tasks:{},inTime:{},exp:0,chime:false,timer:{left:dayTotalSec(k),running:false,since:null,ended:false,cue11:false,ran:false}};
   const d=S.days[k];
@@ -3633,6 +3654,9 @@ function recalcExp(d){
   d.exp=Math.max(0,e+(d.testExp||0));      /* 🎯 테스트로 준 EXP(#btn-exp)는 다시 계산해도 지우지 않는다 */
 }
 function toggleTask(k){
+  /* ☁️ v71: 아이가 누른 완료·취소는 클라우드에 바로 덮어쓰지 않는다 — 이 터치가 건드린 저장은 잠시 보류
+     (부수적으로 화면유지 같은 설정 값이 따라 바뀌어도 백업을 새로 만들지 않게) */
+  cbHold(8000);
   const list=dayTasks();
   if(!list.some(t=>t.k===k))return;
   if(timerLocked(k)){lockToast(k);return;}      /* v51: 시간이 끝나 잠긴 카드는 완료할 수 없다 */
@@ -7046,6 +7070,251 @@ function openBackupPicker(){
   const inp=document.getElementById('backup-file');
   if(inp){inp.value='';inp.click();}
 }
+
+/* ================= ☁️ 클라우드 자동 백업 (v71) =================
+   정오(12:00) · 자정(00:00) 슬롯마다 이 기기의 도감·기록을 Cloudflare KV에 남긴다(최근 3개 시점).
+   · 앱이 켜져 있으면 슬롯 시각이 되었을 때(1분마다 확인) → 자동 저장
+   · 꺼져 있었다면 그 슬루 시각이 지난 뒤 처음 앱을 열 때 → 자동 저장  (슬롯당 한 번, 기기에 id를 남긴다)
+   · 보호자가 설정을 바꾸거나 포켓몬을 새로 잡았을 때는 6초 디바운스로 한 번 더.
+     아이가 할 일 완료 버튼만 눌렀을 때(save만 되고 설정·도감이 그대로)는 즉시 덮어쓰지 않는다. */
+var cbOn=false, cbHoldUntil=0;
+const CB_STORE='morningDashboard.cloudBackup.v1';
+const CB_APP='morning';
+const CB_DELAY=6000;
+let cbCfg=null, cbTimer=0, cbBusy=false;
+
+function cbGet(){
+  if(!cbCfg){try{cbCfg=JSON.parse(localStorage.getItem(CB_STORE)||'null')||{};}catch(e){cbCfg={};}}
+  return cbCfg;
+}
+function cbWrite(patch){
+  cbCfg=Object.assign({},cbGet(),patch||{});
+  try{localStorage.setItem(CB_STORE,JSON.stringify(cbCfg));}catch(e){}
+  return cbCfg;
+}
+function cbUrl(){return String(cbGet().url||'');}
+function cbCode(){return String(cbGet().code||'');}
+function cbReady(){return !!(cbUrl()&&cbCode());}
+function cbNormUrl(v){
+  let s=String(v==null?'':v).trim().replace(/\s+/g,'');
+  if(!s)return '';
+  if(!/^https?:\/\//i.test(s))s='https://'+s.replace(/^\/+/, '');
+  return s.replace(/\/+$/,'');
+}
+function cbHash(text){
+  const s=String(text||'');
+  let h=0x811c9dc5;
+  for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
+  return h.toString(16)+'-'+s.length;
+}
+/* 내용 서명 — 설정·도감·집안일·목표가 바뀌었는지만 본다(할 일 체크만으로는 바뀌지 않게) */
+function cbSig(){
+  return cbHash(JSON.stringify({s:S.settings,c:S.caught,lv:S.pokeLv,ch:S.choresDone,t:S.targetId,p:S.partnerId,m:manualExp()}));
+}
+function cbSummary(){
+  const d=Object.keys(S.days||{}).length;
+  return '포켓몬 '+S.caught.length+'마리 · 기록 '+d+'일 · 사탕 '+(candyN()||0)+'개';
+}
+function cbFmt(iso){
+  const d=iso?new Date(iso):null;
+  if(!d||isNaN(d.getTime()))return '—';
+  const wd=['일','월','화','수','목','금','토'][d.getDay()];
+  return (d.getMonth()+1)+'월 '+d.getDate()+'일('+wd+') '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function cbMsg(e){
+  const m=String((e&&e.message)||e||'');
+  if(/failed to fetch|networkerror|load failed/i.test(m))return 'Worker 주소를 확인해 주세요 (연결 안 됨)';
+  if(m==='unauthorized')return '백업 코드가 달라요';
+  if(m==='no_code_configured')return 'Worker에 백업 코드(secret)가 없어요';
+  if(m==='empty')return '저장된 백업이 없어요';
+  return m||'알 수 없는 오류';
+}
+function cbSlotNow(){
+  const t=new Date();
+  const noon=t.getHours()>=12;
+  return {id:todayKey()+(noon?'-12':'-00'), label:(t.getMonth()+1)+'월 '+t.getDate()+'일 '+(noon?'12:00':'00:00')};
+}
+function cbShow(msg,bad){
+  const el=document.getElementById('cb-state');
+  if(!el)return;
+  el.textContent=msg;
+  el.style.color=bad?'#B4574A':(cbReady()?'#2F6B3A':'#5A6B84');
+  el.style.fontWeight='800';
+}
+async function cbFetch(path,init){
+  const url=cbUrl();
+  if(!url)throw new Error('Worker 주소를 먼저 넣어 주세요');
+  if(!cbCode())throw new Error('백업 코드를 먼저 넣어 주세요');
+  const opt=Object.assign({cache:'no-store'},init||{});
+  opt.headers=Object.assign({'X-Backup-Code':cbCode()},(init&&init.headers)||{});
+  const res=await fetch(url+path,opt);
+  let data=null;
+  try{data=await res.json();}catch(e){data=null;}
+  return {status:res.status,data:data};
+}
+/* 화면의 두 칸을 설정으로 삼는다 */
+function cbReadInputs(){
+  const u=document.getElementById('set-cb-url'), c=document.getElementById('set-cb-code');
+  const url=u?cbNormUrl(u.value):cbUrl();
+  const code=c?String(c.value||'').trim():cbCode();
+  if(u&&u.value!==url)u.value=url;
+  cbWrite({url:url,code:code});
+  const s=cbGet();
+  cbShow(s.at?('☁️ 마지막 백업 '+cbFmt(s.at)):'아직 클라우드에 백업한 적이 없어요',false);
+  return {url:url,code:code};
+}
+async function cbSend(slot,quiet){
+  if(!cbReady())return null;
+  if(cbBusy)return null;
+  cbBusy=true;
+  try{
+    const summary=cbSummary();
+    const body=JSON.stringify({savedAt:new Date().toISOString(),summary:summary,slotId:slot.id,label:slot.label,payload:buildBackup()});
+    const r=await cbFetch('/backup?app='+CB_APP,{method:'POST',headers:{'Content-Type':'application/json'},body:body});
+    if(r.status===401)throw new Error('unauthorized');
+    if(r.status!==200||!r.data||r.data.ok!==true)throw new Error((r.data&&r.data.error)||('HTTP '+r.status));
+    cbWrite({at:r.data.savedAt||new Date().toISOString(),sig:cbSig(),slot:slot.id,summary:summary});
+    cbShow('☁️ 마지막 백업 '+cbFmt(cbGet().at),false);
+    if(cbPanelOpen())cbLoadSlots();
+    return r.data;
+  }catch(e){
+    cbShow('클라우드 백업 실패 · '+cbMsg(e),true);
+    if(!quiet)toast('클라우드 백업에 실패했어요 · '+cbMsg(e));
+    return null;
+  }finally{cbBusy=false;}
+}
+/* 설정·도감이 바뀐 저장만 6초 뒤 한 번 */
+function cbHold(ms){ cbHoldUntil=Date.now()+(ms||6000); }
+function cbWatch(){
+  if(!cbOn)return;
+  if(Date.now()<cbHoldUntil)return;      /* 아이가 할 일을 누른 직후의 저장은 건너뛴다 */
+  if(!cbReady())return;
+  if(cbSig()===String(cbGet().sig||''))return;
+  if(cbTimer)clearTimeout(cbTimer);
+  cbTimer=setTimeout(function(){cbTimer=0;cbAuto();},CB_DELAY);
+}
+async function cbAuto(){
+  if(cbBusy||!cbReady())return;
+  if(Date.now()<cbHoldUntil)return;
+  if(cbSig()===String(cbGet().sig||''))return;
+  await cbSend(cbSlotNow(),true);
+}
+/* 슬롯 시각이 지난 뒤 처음 열었을 때(또는 켜 둔 채 슬롯 시각을 넘겼을 때) 한 번 */
+async function cbMaybeSlot(){
+  if(cbBusy||!cbReady())return;
+  const slot=cbSlotNow();
+  if(String(cbGet().slot||'')===slot.id)return;
+  await cbSend(slot,true);
+}
+async function cbCheck(){
+  try{
+    cbReadInputs();
+    if(!cbReady()){cbShow('Worker 주소와 백업 코드를 넣어 주세요',true);return;}
+    cbShow('연결 확인 중…',false);
+    const h=await cbFetch('/health');
+    if(h.status!==200||!h.data||h.data.ok!==true)throw new Error('Worker에 연결할 수 없어요');
+    if(!h.data.hasCode){cbShow('Worker는 살아 있지만 BACKUP_CODE(secret)가 비어 있어요',true);return;}
+    const g=await cbFetch('/backup?app='+CB_APP);
+    if(g.status===401){cbShow('백업 코드가 Worker의 BACKUP_CODE와 달라요',true);return;}
+    if(g.status!==200&&g.status!==404)throw new Error((g.data&&g.data.error)||('HTTP '+g.status));
+    const slots=(g.data&&g.data.slots)||[];
+    cbShow(g.status===200?('연결됨 · 클라우드에 '+slots.length+'개 시점이 있어요'):'연결됨 · 아직 클라우드에 백업이 없어요',false);
+    if(g.status===200)cbRenderSlots(slots);
+  }catch(e){cbShow('연결 실패 · '+cbMsg(e),true);}
+}
+async function cbNow(){
+  cbReadInputs();
+  if(!cbReady()){toast('Worker 주소와 백업 코드를 먼저 넣어 주세요');return;}
+  if(cbBusy){toast('조금 전에 백업했어요');return;}
+  if(cbTimer){clearTimeout(cbTimer);cbTimer=0;}
+  const r=await cbSend(cbSlotNow(),false);
+  if(r)toast('☁️ 클라우드에 백업했어요 · '+cbSummary());
+}
+function cbPanelOpen(){
+  const sm=document.getElementById('modal-settings');
+  return !!(sm&&!sm.classList.contains('hidden'));
+}
+function cbEsc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function cbRenderSlots(slots){
+  const box=document.getElementById('cb-slots');
+  if(!box)return;
+  if(!slots||!slots.length){box.innerHTML='<div class="set-sub" style="font-size:11px">저장된 시점이 없어요. 정오·자정이 지나면 저절로 저장돼요.</div>';return;}
+  box.innerHTML=slots.map(function(s,i){
+    return '<div style="display:flex;align-items:center;gap:8px;border-top:2px dashed #DCE7F5;padding:6px 0" data-slot-row="'+cbEsc(s.id)+'">'+
+      '<div style="flex:1;min-width:0">'+
+        '<b style="font-size:13px">'+(i===0?'☁️ ':'')+cbEsc(s.label||s.id)+'</b>'+
+        '<div class="set-sub" style="font-size:11px">'+cbEsc(s.summary||'')+' · '+cbEsc(cbFmt(s.savedAt))+'</div>'+
+      '</div>'+
+      '<button class="set-btn sb-backup" type="button" data-restore="'+cbEsc(s.id)+'">복원</button>'+
+    '</div>';
+  }).join('');
+}
+async function cbLoadSlots(){
+  if(!cbReady()){cbShow('Worker 주소와 백업 코드를 넣어 주세요',true);return;}
+  try{
+    cbShow('목록을 받는 중…',false);
+    const g=await cbFetch('/backup?app='+CB_APP);
+    if(g.status===401){cbShow('백업 코드가 Worker의 BACKUP_CODE와 달라요',true);return;}
+    if(g.status===404){cbRenderSlots([]);cbShow('아직 클라우드에 백업이 없어요',false);return;}
+    if(g.status!==200||!g.data)throw new Error((g.data&&g.data.error)||('HTTP '+g.status));
+    const slots=g.data.slots||[];
+    cbRenderSlots(slots);
+    cbShow('☁️ 클라우드에 '+slots.length+'개 시점 · 마지막 '+(slots[0]?cbFmt(slots[0].savedAt):'—'),false);
+  }catch(e){cbShow('목록을 받지 못했어요 · '+cbMsg(e),true);}
+}
+async function cbRestore(id){
+  try{
+    cbShow('복원하는 중…',false);
+    const g=await cbFetch('/backup?app='+CB_APP+'&slot='+encodeURIComponent(id));
+    if(g.status===404){cbShow('그 시점이 없어요(이미 지나갔어요)',true);return;}
+    if(g.status!==200||!g.data||!g.data.slot||!g.data.slot.payload)throw new Error((g.data&&g.data.error)||('HTTP '+g.status));
+    const slot=g.data.slot;
+    let r;
+    try{r=parseBackup(slot.payload);}catch(e){cbShow('이 백업은 읽지 못해요 · '+(e&&e.message?e.message:e),true);return;}
+    const dayCount=Object.keys(r.days||{}).length;
+    const msg='☁️ 클라우드 백업으로 복원할까요?\n\n· '+(slot.label||slot.id)+' ('+cbFmt(slot.savedAt)+')'+
+      '\n· 내 포켓몬 '+r.caught.length+'마리\n· 기록한 날짜 '+dayCount+'일\n· 보유 사탕 '+(r.candy||0)+'개'+
+      '\n\n지금 기기의 도감·기록이 백업 내용으로 바뀝니다.';
+    if(!confirm(msg)){cbShow('복원을 그만두었어요',false);return;}
+    applyBackup(r);
+    toast('복원 완료! 내 포켓몬 '+r.caught.length+'마리 · 기록 '+dayCount+'일');
+    cbShow('☁️ '+(slot.label||slot.id)+' 시점으로 복원했어요',false);
+  }catch(e){cbShow('복원하지 못했어요 · '+cbMsg(e),true);}
+}
+function cbSyncUI(){
+  const u=document.getElementById('set-cb-url'), c=document.getElementById('set-cb-code');
+  if(u)u.value=cbUrl();
+  if(c)c.value=cbCode();
+  const s=cbGet();
+  cbShow(s.at?('☁️ 마지막 백업 '+cbFmt(s.at)):'아직 클라우드에 백업한 적이 없어요',false);
+  cbRenderSlots(null);
+  if(cbReady())cbLoadSlots();
+}
+(function cbWire(){
+  const ck=document.getElementById('btn-cb-check');
+  const nw=document.getElementById('btn-cb-now');
+  const ls=document.getElementById('btn-cb-list');
+  const u=document.getElementById('set-cb-url');
+  const c=document.getElementById('set-cb-code');
+  const box=document.getElementById('cb-slots');
+  if(ck)ck.addEventListener('click',cbCheck);
+  if(nw)nw.addEventListener('click',cbNow);
+  if(ls)ls.addEventListener('click',cbLoadSlots);
+  if(u){u.addEventListener('change',cbReadInputs);u.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();cbReadInputs();}});}
+  if(c){c.addEventListener('change',cbReadInputs);c.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();cbReadInputs();}});}
+  if(box)box.addEventListener('click',e=>{
+    const b=e.target&&e.target.closest?e.target.closest('[data-restore]'):null;
+    if(!b)return;
+    e.preventDefault();
+    cbRestore(b.getAttribute('data-restore'));
+  });
+})();
+cbOn=true;
+setTimeout(function(){ try{cbMaybeSlot();}catch(e){} }, 1500);
+setInterval(function(){ try{cbMaybeSlot();}catch(e){} }, 60000);
+/* 확인용 (앱 동작에는 영향 없음) */
+window.__cloud={ready:cbReady,url:cbUrl,state:cbGet,touch:cbMaybeSlot,now:cbNow,check:cbCheck,slots:cbLoadSlots,restore:cbRestore,slot:cbSlotNow,sync:cbSyncUI,total:cbSig};
+
 /* ================= ⚔️ 히든 3:3 포켓몬 배틀 =================
    도감 앞 몬스터볼을 누르면 열린다. 한 번 열면 3:3 한 판만.
    실제 종족값(HP·공격·방어)과 타입 상성을 그대로 쓰되, 두 팀을 같은 '배틀 레벨'로 맞춰
@@ -7702,6 +7971,7 @@ function openSettingsNow(){
   buildChoreRows();
   syncAffirmSetting();          /* ★ 오늘의 마음 씨앗 칸을 지금 설정에 맞춰 둔다 */
   renderPinSetting();           /* 🔒 v49: 설정 비밀번호 상태 칸도 열 때마다 맞춘다 */
+  cbSyncUI();                   /* ☁️ v71: 클라우드 백업 주소·코드와 최근 3개 시점 목록 */
   switchSetTab('time');
   setModal.classList.remove('hidden');
   const body=document.querySelector('#modal-settings .set-body');
