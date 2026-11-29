@@ -1,4 +1,20 @@
 <!doctype html>
+<!-- v72 (2026-11-29): 두 가지를 한 번에 반영했다.
+     ① 🌤️ **날씨 칸 축소 + 4단계 미세 알약**(서연 님 확정 시안 C5) — 오후 11:48처럼 자정 무렵 `오후`가 '오/후' 두 줄로
+        꺾이던 문제. 시계 글씨(66/60px)·파트너 크기는 그대로 두고 오른쪽 날씨 카드 폭만 줄여 가운데 칸을 넓혔다
+        (1180 448.8px = 아침 5칸의 2칸 폭 · 1024 361.4px). 카드 안쪽은 참고 이미지처럼 3줄
+        (① 위치·구글↗·네이버↗·실시간 ② 현재 기온·맑음·최고최저 + 오른쪽 4칸 예보 ③ '나갈 때' 옷차림)이고
+        카드 높이는 왼쪽 칸(#hl) 실제 높이에 JS 실측으로 맞춘다. 안쪽 알약·배지·예보칸·'나갈 때'의 테두리는 0,
+        카드 바깥 3px 검정 테두리·하드 그림자는 루틴 카드와 같다. 왼쪽 세로 미세먼지 배지는 지우고,
+        현재 날씨 바로 아래에 **미세·초미세를 우리나라 4단계 색 알약**으로 나란히 둔다
+        (좋음 파랑 · 보통 초록 · 나쁨 주황 · 매우나쁨 빨강 · 정보 없음 회색, 각자 자기 등급 색).
+        '오후'는 nowrap 이라 어느 화면에서도 한 줄이고, 겨울 두 자리 음수·매우나쁨처럼 길어지는 날은
+        알약 → 최고·최저 → 현재 기온 순서로 필요한 만큼만 줄인다.
+     ② ✨ **포켓몬 도감 › 내 포켓몬의 가장 마지막에 잡은 1마리 강조** — 민트 4px 테두리 + 민트 빛(2.4초 호흡,
+        prefers-reduced-motion 이면 정지) + `✨ 최근` 탭(오른쪽 위 모서리에 얹혀 카드 안 내용을 밀지 않는다).
+        판정은 `S.caught` 배열의 마지막 요소(포획은 끝에 쌓인다). 파트너(왼쪽 위 분홍)·다음 목표(파랑)와
+        겹치지 않고, 같은 종을 여러 번 잡았으면 `✨ 최근 ×N` 으로 적고 모서리의 `×N` 은 그 카드에서 숨긴다.
+        `✨ 최근` 탭이 카드 위로 12px 솟으므로 `#pk-scroll` 위 여백을 2→18px 로 늘려 첫 줄도 잘리지 않는다. -->
 <!-- v71 (2026-11-29): ☁️ **클라우드 자동 백업**을 붙였다(서연 님 요청). Cloudflare Worker(`downloads/cloud-backup-worker.js`, KV)에
      도감·기록·설정을 통째로 보낸다. ① 슬롯은 **정오 12:00 · 자정 00:00** — 앱이 켜져 있으면 1분마다 확인해 슬롯 시각이 지나면 저장하고,
      꺼져 있었으면 그 슬롯 시각이 지난 뒤 처음 열 때 저장한다(슬롯 id를 기기에 남겨 한 슬롯에 한 번). ② 보호자가 설정을 바꾸거나
@@ -2045,7 +2061,300 @@ body.ndm-open #app{filter:blur(3px) saturate(.94)}
   .ndm .ndm-wx .vl{font-size:16px}
 }
 
+
+/* ══════════ v72 ① 날씨 카드 — 폭을 줄여 날짜·시계 칸을 넓히고, 안쪽은 참고 이미지처럼 3줄로 (바깥 스킨은 기존 게임풍 그대로) ══════════
+   서연 님 요청: "날씨칸을 좀 줄여서 날짜·시간 칸을 확보"(시계 글씨는 그대로) +
+              "거기에 최고 최저는 좀 큼직하게 보여줄 수 있나?"
+   · 시안 C 의 전체 스킨 변경(얇은 연한 테두리 #D3E0EE · 부드러운 그림자 · 남색 글씨)은 넣지 않는다.
+     카드 테두리(3px 검은 선) · 모서리 · 하드 그림자(.card)는 원래 게임풍 그대로 쓴다.
+   · 바꾸는 것: ① 폭을 아침 5칸의 '2칸 폭'으로 슬림(저녁 4칸에서도 같은 폭)
+     ② 안쪽을 3줄로(상단 지역·링크·실시간 / 중단 미세 배지·현재·4칸 예보 / 하단 '나갈 때')
+     ③ 최고·최저를 큼직하게(1180 17px · 1024 15px, 굵게 + 최고 빨강·최저 파랑)
+     ④ '오후'가 두 줄로 꺾이지 않게 nowrap 으로 막는다
+ */
+html.v72 #weather-card{width:calc((100% - 36px)/5*2 + 9px);padding:8px 10px;gap:5px}
+html.v72 body.eve4 #weather-card{width:calc((100% - 36px)/5*2 + 9px)}
+
+/* 시계 칸이 절대 눌리지 않게 — '오후'는 한 줄 고정(칸이 넉넉해도 방어) */
+html.v72 #hc-clock{flex:0 0 auto;min-width:0}
+html.v72 #clock,html.v72 #clock .ap{white-space:nowrap;flex:0 0 auto;min-width:0}
+html.v72 #date-line{flex:0 0 auto}
+html.v72 #hc-main{min-width:0}
+html.v72 #partner-a{flex:0 0 auto}
+
+/* ① 상단 1줄: 📍 답십리1동 · 구글 ↗ · 네이버 ↗ …… 🔄 실시간 HH:MM */
+html.v72 #w-top{min-height:21px;gap:4px}
+html.v72 .wc-dot{flex:0 0 auto;font-size:12px;font-weight:900;color:var(--ink-soft);opacity:.55;line-height:1}
+html.v72 .w-link{font-size:10.5px;padding:0 6px}
+html.v72 #w-live{margin-left:auto}
+html.v72 #w-dust-chips{display:none}
+
+/* ② 중단 1줄: 왼쪽 세로 미세먼지 배지 + 현재 + 오른쪽 4칸 예보 */
+html.v72 #w-now{gap:5px;min-height:0;flex:1;padding:0}
+html.v72 #w-dust-badge{flex:0 0 auto;align-self:center;width:44px;height:84px;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;padding:0;overflow:hidden;
+  border:2.5px solid var(--ink);border-radius:12px;background:#AEB8C6;color:#fff;
+  font-weight:900;line-height:1;text-align:center;box-shadow:0 2px 0 rgba(34,43,56,.14)}
+/* 위에 '미세먼지' 머리띠 — 글자가 테두리에 붙어 보이지 않게 띠로 뺀다 */
+html.v72 #w-dust-badge .db-lb{flex:0 0 auto;width:100%;padding:3px 0 2px;background:rgba(0,0,0,.26);
+  font-size:8.5px;letter-spacing:-.5px;opacity:1}
+html.v72 #w-dust-badge .db-em{margin-top:auto;padding-top:2px;font-size:20px;line-height:1.1}
+html.v72 #w-dust-badge .db-tx{margin-bottom:auto;padding-bottom:2px;font-size:12.5px;letter-spacing:-.4px}
+html.v72 #w-dust-badge.d-good{background:#3B82F6}
+html.v72 #w-dust-badge.d-mod{background:#22C55E}
+html.v72 #w-dust-badge.d-bad{background:#FACC15;color:#3F3200}
+html.v72 #w-dust-badge.d-vbad{background:#EF4444}
+html.v72 #w-dust-badge.d-unk{background:#AEB8C6}
+html.v72 .wc-main{display:flex;align-items:center;gap:5px;min-width:0;flex:0 1 auto}
+html.v72 #w-icon{font-size:34px}
+html.v72 #w-temp{font-size:40px}
+html.v72 .wc-txt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+html.v72 #w-desc{font-size:12.5px;font-weight:900;color:var(--ink);padding-top:0;line-height:1.2;
+  white-space:normal;word-break:keep-all;overflow:hidden;text-overflow:ellipsis}
+/* 최고·최저 — 시안 C(11.5px)보다 큼직하게(18px) */
+html.v72 #w-minmax{display:block;font-size:18px;font-weight:900;line-height:1.15;letter-spacing:-.9px;
+  color:var(--ink);justify-content:flex-start;white-space:nowrap}
+html.v72 #w-minmax .mm-hi{color:#E05555}
+html.v72 #w-minmax .mm-lo{color:#2F6FB5}
+html.v72 #w-minmax .mm-mid{color:var(--ink-soft);margin:0 3px}
+html.v72 .wc-air{font-size:10px;font-weight:800;color:var(--ink-soft);line-height:1.2;white-space:nowrap}
+html.v72 .w-hours{display:flex;gap:4px;margin-left:auto;flex:0 0 auto}
+/* 칩 안쪽을 세로 4줄(시각/아이콘/기온/강수)로 — 원본 .wh-row 를 display:contents 로 풀어 쓴다 */
+html.v72 .wh-chip{flex:0 0 auto;width:34px;padding:3px 0 4px;gap:1px;border-radius:11px}
+html.v72 .wh-chip .wh-row{display:contents}
+html.v72 .wh-h{font-size:10.5px;line-height:1.2;white-space:nowrap}
+html.v72 .wh-i{font-size:20px;line-height:1.05}
+html.v72 .wh-t{font-size:18px;line-height:1.1;letter-spacing:-.5px;white-space:nowrap}
+/* 강수확률은 💧를 작게 달고 한 줄로 — 좁은 칸에서도 절대 꺾이지 않게 */
+html.v72 .wh-p{display:flex;align-items:center;justify-content:center;gap:1px;
+  font-size:10px;line-height:1.2;letter-spacing:-.3px;white-space:nowrap}
+html.v72 .wh-pi{font-size:8px;line-height:1}
+
+/* ③ 하단 1줄: '나갈 때' 라벨 + 옷차림 문구(기존 노란 줄 그대로, 왼쪽 정렬) */
+html.v72 #w-tip-row{justify-content:flex-start;gap:6px;padding:0 7px;min-height:28px}
+html.v72 .wc-lb{flex:0 0 auto;font-size:10.5px;font-weight:900;color:#8A5A12;background:#fff;
+  border:2px solid var(--ink);border-radius:99px;padding:0 7px;line-height:1.45;letter-spacing:-.2px}
+html.v72 #w-tip{font-size:12.5px}
+
+/* 1024×768 — 17px 최고·최저를 유지하면서 한 줄에 다 들어가게 조인다 */
+@media (max-width:1120px){
+  html.v72 #weather-card{padding:7px 9px;gap:4px}
+  html.v72 #w-top{gap:3px;min-height:20px}
+  html.v72 .wc-dot{font-size:11px}
+  html.v72 .w-link{font-size:10px;padding:0 5px}
+  html.v72 #w-live{font-size:10px;padding:1px 5px}
+  html.v72 #w-now{gap:4px}
+  html.v72 #w-dust-badge{width:38px;height:70px;border-radius:10px}
+  html.v72 #w-dust-badge .db-lb{font-size:8px;padding:2px 0 2px;letter-spacing:-.5px}
+  html.v72 #w-dust-badge .db-em{font-size:17px}
+  html.v72 #w-dust-badge .db-tx{font-size:11px}
+  html.v72 .wc-main{gap:4px}
+  html.v72 #w-icon{font-size:28px}
+  html.v72 #w-temp{font-size:33px}
+  html.v72 #w-desc{font-size:11px}
+  html.v72 #w-minmax{font-size:16px;letter-spacing:-.9px}
+  html.v72 .wc-air{font-size:9.5px}
+  html.v72 .w-hours{gap:3px}
+  html.v72 .wh-chip{width:29px;padding:3px 0 4px;border-radius:10px}
+  html.v72 .wh-h{font-size:9.5px}
+  html.v72 .wh-i{font-size:17px}
+  html.v72 .wh-t{font-size:15px}
+  html.v72 .wh-p{font-size:10px;gap:0}
+  html.v72 .wh-pi{display:none}
+  html.v72 #w-tip-row{min-height:26px;gap:5px;padding:0 6px}
+  html.v72 .wc-lb{font-size:9.5px;padding:0 6px}
+  html.v72 #w-tip{font-size:11px}
+}
+
+/* ══════════ v72 ② 세로 두께를 줄인 '납작·날씬' (C2 위에) ══════════
+   서연 님 요청: "내가 보내준 시안이랑 느낌이 좀 다르네. 세로 두께를 좀 줄여볼까?
+              어차피 왼쪽 저녁할일·설정·도감·목표 그쪽보다 날씨쪽이 더 두껍자나"
+   · 바꾸는 것(배치·스킨은 C2 그대로):
+     ① 카드를 header 높이(210)에 늘리지 않는다 — align-self:center + height:auto 로 '내용만큼'만.
+        (C 시안과 같은 세로 중앙 정렬 = 왼쪽 칸과 중심선이 맞는다)
+     ② 가로를 살짝 넓혀(1180 453.8 → 478.8, +25) 납작한 가로 비율을 만든다(칸 숨통도 넓어진다).
+     ③ 줄 간격·상하 패딩을 조이고, '나갈 때' 줄은 노란 두꺼운 박스를 없애 얇은 한 줄로.
+     ④ 미세먼지 배지는 중단 줄 높이에 맞춰 자동으로 늘어난다(align-self:stretch) — 세로 부피 손해 없음.
+ */
+
+/* ① 카드가 늘어나지 않게 — 내용 높이만큼, 세로 중앙 */
+html.v72 #weather-card{
+  width:calc((100% - 36px)/5*2 + 34px);       /* 1180: 453.8 → 478.8 */
+  height:auto;align-self:center;justify-content:flex-start;
+  padding:10px 11px;gap:6px}
+html.v72 body.eve4 #weather-card{width:calc((100% - 36px)/5*2 + 34px)}
+
+/* ② 상단 1줄 — 알약 높이를 살짝 낮춰 첫 줄을 얇게 */
+html.v72 #w-top{min-height:21px}
+html.v72 .w-link{line-height:1.4;padding:0 6px}
+html.v72 #w-live{line-height:1.4;padding:0 7px}
+
+/* ③ 중단 1줄 — 배지는 줄 높이에 맞춰 늘고, 예보 칸·현재는 가운데
+   가로가 넓어진 만큼 예보 칸을 34→37px 로 조금 키워 '숨통'을 만든다 */
+html.v72 #w-now{flex:0 0 auto;align-items:stretch;gap:6px}
+html.v72 #w-dust-badge{align-self:stretch;height:auto;width:46px}
+html.v72 .wc-main{align-self:center}
+html.v72 .w-hours{align-self:center}
+html.v72 .wh-chip{width:37px;padding:4px 0 5px;gap:2px}
+@media (min-width:1121px){
+  html.v72 .wh-i{font-size:22px}
+  html.v72 .wh-t{font-size:19px}
+}
+
+/* ④ 하단 — 노란 박스 대신 테두리 없는 얇은 한 줄(= 참고 사진) */
+html.v72 #w-tip-row{min-height:24px;padding:0 2px;gap:6px;justify-content:flex-start;
+  background:none;border:0;box-shadow:none;border-radius:0}
+html.v72 .wc-lb{border-width:2px;font-size:9.5px;padding:0 6px;line-height:1.5}
+html.v72 #w-tip{font-size:12.5px;color:var(--ink)}
+
+/* 1024×768 — 폭은 C2 그대로(가운데 칸 여유 11.6px), 세로만 같이 줄인다 */
+@media (max-width:1120px){
+  html.v72 #weather-card{width:calc((100% - 36px)/5*2 + 9px);padding:8px 10px;gap:5px}
+  html.v72 body.eve4 #weather-card{width:calc((100% - 36px)/5*2 + 9px)}
+  html.v72 #w-top{min-height:18px}
+  html.v72 .w-link{line-height:1.38;padding:0 5px}
+  html.v72 #w-live{line-height:1.38;padding:0 6px}
+  html.v72 #w-now{gap:4px}
+  html.v72 #w-dust-badge{width:38px}
+  html.v72 .wh-chip{width:29px;padding:3px 0 4px;gap:2px}
+  html.v72 #w-tip-row{min-height:22px;padding:0 1px;gap:5px}
+  html.v72 .wc-lb{font-size:9px}
+  html.v72 #w-tip{font-size:11px}
+}
+
+/* ══════════ v72 ③ 날씨 카드 높이를 왼쪽 칸(#hl) 실제 높이와 정확히 일치 + 카드 '안쪽' 요소 테두리 제거 ══════════
+   서연 님 요청: "왼쪽칸과 높이가 같은거 맞아? 이번엔 날씨칸이 더 좁아보이는데?
+              그리고 날씨칸 안에서만 내가 준 시안처럼 테두리를 빼보자. 느낌만 보게"
+   · 높이: 왼쪽 칸(#hl)의 첫 줄 위 ~ 마지막 줄 아래 = 181.6px(1180·1024 공통).
+           JS 가 실측해 --wc4h 에 넣고, 카드는 그 높이로 세로 중앙 정렬 → 위·아래 끝이 왼쪽 칸과 같은 선에 선다.
+   · 테두리: 카드 바깥(3px 검정·18px 모서리·하드 그림자)과 대시보드의 다른 카드는 그대로.
+           카드 '안쪽'만 참고 사진처럼 무테두리 — 링크 알약·실시간 알약·미세 배지 테두리/머리띠·예보 칸 테두리·'나갈 때' 알약.
+ */
+
+/* ① 카드 높이 = 왼쪽 칸 내용 높이 (JS 가 --wc4h 를 실측해 넣는다) */
+html.v72 #weather-card{height:var(--wc4h,181.6px);align-self:center;justify-content:flex-start}
+/* 남는 세로는 가운데 줄(미세 배지·현재·예보)이 받는다 → 위/아래 줄은 제자리 */
+html.v72 #w-now{flex:1 1 auto;min-height:0}
+html.v72 .w-hours{align-self:stretch}
+html.v72 .wh-chip{align-self:stretch}
+
+/* ② 상단 — 검정 알약 없이 파란 글씨 링크 / 연두 틴트 '실시간'(테두리 없음) */
+html.v72 .w-link{border:0;background:none;box-shadow:none;border-radius:0;padding:0 1px;
+  color:#2B6CB8;font-size:11px;line-height:1.35;letter-spacing:-.2px}
+html.v72 .w-link:active{transform:none}
+html.v72 .wc-dot{color:#A8B6C8;opacity:1}
+html.v72 #w-live{border:0;background:#E4F3E6;box-shadow:none;color:#1F6B45;
+  padding:0 8px;line-height:1.45;border-radius:99px;letter-spacing:-.2px}
+html.v72 #w-live:active{transform:none}
+
+/* ③ 미세먼지 배지 — 테두리·머리띠 없이 한 색 소프트 블록(등급 색 팔레트 그대로) */
+html.v72 #w-dust-badge{border:0;box-shadow:none;border-radius:14px;justify-content:space-between;padding:0 0 3px}
+html.v72 #w-dust-badge .db-lb{background:none;color:rgba(255,255,255,.95);font-size:9px;
+  padding:8px 0 0;letter-spacing:-.3px;text-shadow:none}
+html.v72 #w-dust-badge .db-em{margin-top:0;padding:0;font-size:20px}
+html.v72 #w-dust-badge .db-tx{margin-bottom:0;padding:0;font-size:12.5px}
+html.v72 #w-dust-badge.d-bad .db-lb{color:rgba(63,50,0,.85)}
+
+/* ④ 예보 4칸 — 테두리 없이 연한 회파랑 틴트(#EEF2F8) 박스 */
+html.v72 .wh-chip{border:0;box-shadow:none;background:#EEF2F8;border-radius:12px;
+  justify-content:space-between;padding:6px 0}
+html.v72 .wh-h{color:#8A99AB}
+html.v72 .wh-p{color:#3B86C9}
+
+/* ⑤ 하단 — '나갈 때' 검정 알약 대신 파란 굵은 글씨, 옷차림은 테두리 없는 한 줄 */
+html.v72 #w-tip-row{background:none;border:0;box-shadow:none;border-radius:0;padding:0 2px;gap:6px}
+html.v72 .wc-lb{border:0;background:none;color:#2B6CB8;font-size:13px;padding:0;line-height:1.3;letter-spacing:-.3px}
+html.v72 #w-tip{color:var(--ink)}
+html.v72 #w-retry{border:0;background:#E6F0FB;box-shadow:none;color:#2B6CB8}
+
+/* 1024×768 — 같은 규칙 그대로, 글씨만 조금 조이고 세로 여백으로 높이를 채운다 */
+@media (max-width:1120px){
+  html.v72 #weather-card{padding:10px;gap:7px}
+  html.v72 #w-top{min-height:20px}
+  html.v72 .w-link{font-size:10.5px}
+  html.v72 #w-live{font-size:10px;padding:1px 7px}
+  html.v72 #w-dust-badge{width:38px;border-radius:12px}
+  html.v72 #w-dust-badge .db-lb{font-size:8px;padding-top:7px}
+  html.v72 #w-dust-badge .db-em{font-size:17px}
+  html.v72 #w-dust-badge .db-tx{font-size:11px}
+  html.v72 .wh-chip{padding:5px 0;border-radius:10px}
+  html.v72 #w-tip-row{min-height:26px;gap:5px;padding:0 1px}
+  html.v72 .wc-lb{font-size:11.5px}
+  html.v72 #w-tip{font-size:11.5px}
+}
+
+/* ══════════ v72 ④ 왼쪽 세로 '미세먼지' 배지 제거 + 현재 날씨 아래 미세·초미세 4단계 색 알약 ══════════
+   서연 님 요청: "오 훨씬 느낌이 좋아. 미세먼지가 중복되니 왼쪽 미세먼지는 빼고 빨간색 표시한곳으로
+              미세, 초미세 표현해보자. 우리나라 4단계 표기법으로 색깔도 표현하고.
+              현재온도, 날씨, 최고최저 부분을 살짝 올리면 균형도 맞겠어. 시안"
+   · C4 그대로 유지: 카드 높이 = 왼쪽 칸(#hl) 실제 높이(181.6px) · 카드 바깥 3px 검정 테두리·하드 그림자 ·
+     카드 안쪽 무테두리 · 최고·최저 18/16px 빨강/파랑 · 시계 66/60px · '오후' 한 줄 · 겨울 음수 방어(fitRowC3).
+   · 바꾸는 것: 배지가 쓰던 46+6px 만큼 카드를 30px 슬림하게(1180 478.8→448.8 · 1024 391.4→361.4),
+     남는 폭은 시계 칸으로 · 현재 날씨 덩어리를 살짝 위로 · '미세 좋음 · 초미세 좋음' 회색 글씨 줄을
+     등급별 색 알약 두 개로(각자 자기 등급 색).
+ */
+
+/* ① 배지가 빠진 만큼 카드를 슬림하게 */
+html.v72{--c5lift:-4px}
+html.v72 #weather-card{width:calc((100% - 36px)/5*2 + 4px)}
+html.v72 body.eve4 #weather-card{width:calc((100% - 36px)/5*2 + 4px)}
+
+/* ② 왼쪽 세로 미세먼지 배지 제거 — 등급은 아래 알약 두 개가 각자 맡는다 */
+html.v72 #w-dust-badge{display:none}
+
+/* ③ 현재 덩어리(아이콘·기온·맑음·최고최저)를 살짝 위로 — 아래 알약 줄만큼 무게가 내려가 보이지 않게 */
+html.v72 .wc-main{transform:translateY(var(--c5lift))}
+
+/* ④ 미세·초미세 — 우리나라(AirKorea) 4단계 색: 좋음 파랑 · 보통 초록 · 나쁨 주황 · 매우나쁨 빨강 · 정보 없음 회색
+   카드 안쪽 무테두리 규칙 그대로 — 테두리 없는 틴트 알약, 단계 글씨는 그 단계의 진한 색 */
+html.v72 .wc-air{display:flex;align-items:center;gap:3px;margin-top:3px;font-size:11.5px;line-height:1;
+  white-space:nowrap;color:inherit;font-weight:900;flex:0 0 auto}
+/* 알약은 줄지 않는다(flex-shrink 0) — 줄어들면 글씨가 배경 밖으로 삐져나와 측정도 틀어진다 */
+html.v72 .wc-air .air-pill{display:inline-flex;align-items:baseline;padding:0 .5em;border-radius:99px;
+  flex:0 0 auto;font-size:1em;font-weight:900;line-height:1.62;letter-spacing:-.2px;white-space:nowrap}html.v72 .wc-air .air-pill .al{font-weight:800;opacity:.74;margin-right:.16em}
+html.v72 .air-pill.a-good{background:#DBEAFE;color:#0369A1}
+html.v72 .air-pill.a-mod {background:#DCFCE7;color:#15803D}
+html.v72 .air-pill.a-bad {background:#FFEDD5;color:#C2410C}
+html.v72 .air-pill.a-vbad{background:#FEE2E2;color:#B91C1C}
+html.v72 .air-pill.a-unk {background:#EEF1F5;color:#7A8797}
+
+@media (max-width:1120px){
+  html.v72{--c5lift:-3px}
+  html.v72 #weather-card{width:calc((100% - 36px)/5*2 - 21px)}      /* 1024: 391.4 → 361.4 */
+  html.v72 body.eve4 #weather-card{width:calc((100% - 36px)/5*2 - 21px)}
+  html.v72 .wc-air{font-size:10.5px;margin-top:2px;gap:2px}
+  html.v72 .wc-air .air-pill{padding:0 .42em}
+}
+/* ═══════════════════════════════════════════════════════════════
+   ✨ 도감 — '내 포켓몬' 가장 마지막에 잡은 1마리 강조
+   기존 표시와 색이 겹치지 않게 민트(#11C4A0)를 쓴다:
+     · 잡은 카드 = 노랑 테두리 / 다음 목표 = 파랑 / 파트너 = 분홍 / ×N = 노랑 배지
+   ═══════════════════════════════════════════════════════════════ */
+/* 배지가 카드 위로 살짝 솟으므로 스크롤 영역 위쪽에 그만큼 자리를 둔다 (잘리지 않게) */
+#pk-scroll{padding-top:18px}
+
+/* ── 공통: 최근 포획 카드의 테두리 — 두께 4px + 민트 안쪽 링 + 민트 빛 ── */
+.pk-card.latest{border:4px solid #11C4A0;background:#F1FFFB;
+  box-shadow:0 0 0 3px #D6FBF1, 0 6px 0 rgba(12,150,124,.32), 0 0 18px rgba(17,196,160,.42);
+  animation:pkNewGlow 2.4s ease-in-out infinite}
+@keyframes pkNewGlow{
+  0%,100%{box-shadow:0 0 0 3px #D6FBF1, 0 6px 0 rgba(12,150,124,.32), 0 0 12px rgba(17,196,160,.30)}
+  50%    {box-shadow:0 0 0 3px #D6FBF1, 0 6px 0 rgba(12,150,124,.32), 0 0 24px rgba(17,196,160,.62)}}
+@media (prefers-reduced-motion:reduce){.pk-card.latest{animation:none}}
+.pk-card.latest .pk-date{color:#0B8E76}
+.pk-card.latest .pk-name{color:#0A6F5D}
+
+/* ── A안: 카드 오른쪽 위에 얹히는 '✨ 최근' 탭 ── */
+.pk-card.latest .pk-new{display:inline-flex;position:absolute;top:-18px;right:0;z-index:3;
+  align-items:center;gap:3px;font-size:10.5px;font-weight:900;letter-spacing:-.3px;line-height:1.6;
+  color:#fff;background:#0FB89B;border:2.5px solid var(--ink);
+  border-radius:99px;padding:0 8px 1px;box-shadow:0 2px 0 rgba(34,43,56,.28),inset 0 1.5px 0 rgba(255,255,255,.45);white-space:nowrap}
+
+
 </style>
+<script>/* v72 날씨 카드 — C2(폭 축소·3줄 배치) → C3(납작) → C4(높이 일치·안쪽 무테두리) → C5(4단계 미세 알약) 규칙을 모두 적용 */
+document.documentElement.classList.add('v72');
+</script>
 </head>
 <body>
 <div id="sky"><span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span><span class="cloud c4"></span></div>
@@ -2094,25 +2403,36 @@ body.ndm-open #app{filter:blur(3px) saturate(.94)}
       <button id="wl-mini" type="button" class="hidden" aria-live="polite">💡 화면 유지 중</button>
     </div>
 
-    <!-- 우: 날씨 (지역·링크·미세 / 현재 / 시간대 / 팁) -->
+    <!-- 우: 날씨 (v72 시안 C2 — ① 지역·링크·실시간 ② 미세 배지·현재·4칸 예보 ③ 나갈 때) -->
     <section id="weather-card" class="card">
       <div id="w-top">
-        <span id="w-place">📍 답십리1동 ·</span>
-        <a class="w-link" id="w-google" href="https://www.google.com/search?q=%EC%84%9C%EC%9A%B8+%EB%8F%99%EB%8C%80%EB%AC%B8%EA%B5%AC+%EB%8B%B5%EC%8B%AD%EB%A6%AC1%EB%8F%99+%EB%82%A0%EC%94%A8" target="_blank" rel="noopener noreferrer" title="답십리1동 구글 날씨">구글 날씨 ↗</a>
-        <a class="w-link" id="w-naver" href="https://weather.naver.com/today/09230105" target="_blank" rel="noopener noreferrer" title="답십리1동 네이버 날씨">네이버 날씨 ↗</a>
-        <span id="w-dust-chips"></span>
+        <span id="w-place">📍 답십리1동</span>
+        <span class="wc-dot" aria-hidden="true">·</span>
+        <a class="w-link" id="w-google" href="https://www.google.com/search?q=%EC%84%9C%EC%9A%B8+%EB%8F%99%EB%8C%80%EB%AC%B8%EA%B5%AC+%EB%8B%B5%EC%8B%AD%EB%A6%AC1%EB%8F%99+%EB%82%A0%EC%94%A8" target="_blank" rel="noopener noreferrer" title="답십리1동 구글 날씨">구글 ↗</a>
+        <span class="wc-dot" aria-hidden="true">·</span>
+        <a class="w-link" id="w-naver" href="https://weather.naver.com/today/09230105" target="_blank" rel="noopener noreferrer" title="답십리1동 네이버 날씨">네이버 ↗</a>
+        <button id="w-live" type="button" title="지금 날씨 다시 불러오기">🔄 실시간 --:--</button>
+        <span id="w-dust-chips" hidden></span>
       </div>
       <div id="w-now">
-        <div id="w-icon">⏳</div>
-        <div id="w-temp">--°</div>
-        <div id="w-desc">날씨 확인 중</div>
-        <div id="w-side">
-          <span id="w-minmax"></span>
-          <button id="w-live" type="button" title="지금 날씨 다시 불러오기">🔄 실시간 --:--</button>
+        <div id="w-dust-badge" class="d-unk" title="미세먼지">
+          <span class="db-lb">미세먼지</span>
+          <span class="db-em">·</span>
+          <span class="db-tx">-</span>
         </div>
+        <div class="wc-main">
+          <div id="w-icon">⏳</div>
+          <div id="w-temp">--°</div>
+          <div class="wc-txt">
+            <div id="w-desc">날씨 확인 중</div>
+            <div id="w-minmax"></div>
+            <div class="wc-air" id="w-air"></div>
+          </div>
+        </div>
+        <div class="w-hours" id="w-hours"></div>
       </div>
-      <div class="w-hours" id="w-hours"></div>
       <div id="w-tip-row">
+        <span class="wc-lb">나갈 때</span>
         <span id="w-tip"></span>
         <div id="w-err" class="hidden"></div>
       </div>
@@ -6333,21 +6653,25 @@ function renderPoke(){
   document.querySelectorAll('.pk-chip').forEach(b=>b.classList.toggle('on',b.dataset.f===pkFilter));
   const list=pkFilter==='caught'?POKEMON.filter(p=>m[p.id]):POKEMON;
   const next=nextTarget();
+  /* 가장 마지막에 잡은 1마리 (S.caught 는 잡은 순서대로 쌓이므로 마지막 요소가 최근) */
+  const lastId=S.caught.length?Number(S.caught[S.caught.length-1].id):null;
   list.forEach(p=>{
     const got=m[p.id]||[];
     const last=got.length?got[got.length-1].replace(/-/g,'.'):'';
     const card=document.createElement('div');
-    card.className='pk-card'+(got.length?' caught':'')+((!got.length&&p.id===next.id)?' next':'');
+    const recent=got.length>0&&lastId!=null&&Number(p.id)===lastId;
+    card.className='pk-card'+(got.length?' caught':'')+((!got.length&&p.id===next.id)?' next':'')+(recent?' latest':'');
     card.dataset.id=p.id;
     card.title=got.length?`${p.name} 카드 보기`:'아직 만나지 못한 포켓몬 — 카드 뒷면';
-    card.innerHTML=`<div class="pk-no">No.${p.no}</div>
+    const many=got.length>1;
+    card.innerHTML=`${recent?`<div class="pk-new">✨ 최근${many?` ×${got.length}`:''}</div>`:''}<div class="pk-no">No.${p.no}</div>
       ${isPartner(p.id)?'<div class="pk-mine">💖 파트너</div>':''}
       ${(!got.length&&p.id===next.id)?'<div class="pk-next">다음 목표</div>':''}
       <img src="assets/pokemon/${p.id}.png" alt="${p.name}" loading="lazy" decoding="async">
       <div class="pk-name">${got.length?p.name:'???'}</div>
       ${p.r!=='normal'?`<div class="pk-rar ${p.r}">${RARITY_LABEL[p.r]}</div>`:''}
       <div class="pk-date">${got.length?'잡은 날 '+last:''}</div>
-      ${got.length>1?`<div class="pk-cnt">×${got.length}</div>`:''}`;
+      ${(many&&!recent)?`<div class="pk-cnt">×${got.length}</div>`:''}`;
     grid.appendChild(card);
   });
   document.getElementById('pk-stats').textContent=
@@ -10041,6 +10365,265 @@ setInterval(()=>{
 },5000);
 checkDepartEvent();
 scheduleSongTick();
+</script>
+<script>
+/* ══════════ v72 ① 날씨 카드 C2 어댑터 ══════════
+   원본 날씨 코드(renderWeather·renderFail)는 그대로 두고, 그린 뒤에 C2 모양으로 다듬는다.
+   · 왼쪽 세로 '미세먼지' 배지 — 등급 색은 기존 dust-pill 팔레트(d-good/d-mod/d-bad/d-vbad) 그대로
+   · '최고 8° / 최저 -1°' → 최고(빨강) · 최저(파랑) 큼직하게
+   · '미세 좋음 · 초미세 좋음' 줄은 W.air 에서 직접 만든다
+   · 옷차림 줄은 '나갈 때' 라벨 폭을 뺀 나머지에 맞춘다(fitTip 대체) */
+(function(){
+  const EMO={'d-good':'😊','d-mod':'🙂','d-bad':'😷','d-vbad':'🥴','d-unk':'·'};
+  const RANK={'d-good':0,'d-mod':1,'d-bad':2,'d-vbad':3,'d-unk':0};
+
+  function paintBadge(){
+    const b=document.getElementById('w-dust-badge'); if(!b)return;
+    const em=b.querySelector('.db-em'), tx=b.querySelector('.db-tx');
+    const line=document.getElementById('w-air');
+    const air=(typeof W!=='undefined'&&W&&W.air&&typeof W.air.pm10==='number'&&typeof W.air.pm25==='number')?W.air:null;
+    if(!air){
+      b.className='d-unk'; em.textContent='·'; tx.textContent='-';
+      b.title='미세먼지 정보 없음';
+      if(line) line.textContent='미세 - · 초미세 -';
+      return;
+    }
+    const g=dustGrade(air.pm10,air.pm25);
+    const c10=legendClass(air.legend10)||g.pm10[1], c25=legendClass(air.legend25)||g.pm25[1];
+    const t10=air.legend10||g.pm10[0], t25=air.legend25||g.pm25[0];
+    const hi=RANK[c10]>=RANK[c25];
+    const cls=hi?c10:c25, txt=hi?t10:t25;
+    b.className=cls;
+    em.textContent=EMO[cls]||'🙂';
+    tx.textContent=txt;
+    b.title='미세먼지 '+t10+' · 초미세먼지 '+t25+' (미세 '+round1(air.pm10)+' · 초미세 '+round1(air.pm25)+'㎍/㎥)';
+    if(line) line.textContent='미세 '+t10+' · 초미세 '+t25;
+  }
+
+  function paintMinmax(){
+    const el=document.getElementById('w-minmax'); if(!el)return;
+    const t=(el.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t){ el.innerHTML=''; return; }
+    const m=t.match(/최고\s*(-?[\d.]+)°\s*\/\s*최저\s*(-?[\d.]+)°/);
+    if(!m) return;
+    el.innerHTML='<span class="mm-hi">최고 '+m[1]+'°</span>'+
+                 '<span class="mm-mid">·</span>'+
+                 '<span class="mm-lo">최저 '+m[2]+'°</span>';
+  }
+
+  /* 예보 침의 강수확률 — 💧를 작게 달고 한 줄(0%·20%)로 */
+  function paintChips(){
+    document.querySelectorAll('#w-hours .wh-p').forEach(p=>{
+      const m=(p.textContent||'').match(/(\d+)%/);
+      p.innerHTML=m?('<span class="wh-pi">💧</span>'+m[1]+'%'):'--%';
+    });
+  }
+
+  /* C3: 겨울 두 자리 음수(예: -12°)·긴 날씨 문구처럼 자료가 커져도 칸을 넘지 않게
+     예보 칸과 '최고·최저'·현재 기온 글씨만 필요한 만큼만 줄인다. 한 자리 기온 평소에는 아무 변화 없음. */
+  function fitRowC3(){
+    const now=document.getElementById('w-now'); if(!now)return;
+    const mm=document.getElementById('w-minmax'), tp=document.getElementById('w-temp');
+    const air=document.querySelector('#w-now .wc-air');
+    const chips=[...document.querySelectorAll('#w-hours .wh-chip')];
+    const wt=chips.map(c=>c.querySelector('.wh-t')),
+          wh=chips.map(c=>c.querySelector('.wh-h')),
+          wi=chips.map(c=>c.querySelector('.wh-i'));
+    const clear=el=>{ if(el){ el.style.fontSize=''; el.style.letterSpacing=''; } };   /* 먼저 다 되돌리고 다시 잰다 */
+    [mm,tp,air,...wt,...wh,...wi].forEach(clear);
+
+    /* ① 예보 칸 하나씩 — 칸 안 글씨가 칸보다 넓으면 그 칸 글씨만 줄인다 */
+    chips.forEach((chip,i)=>{
+      const el=wt[i]; if(!el)return;
+      let fs=parseFloat(getComputedStyle(el).fontSize)||19, guard=0;
+      while(chip.scrollWidth>chip.clientWidth+1&&fs>13&&guard++<24){ fs-=0.5; el.style.fontSize=fs+'px'; }
+      const h=wh[i]; if(!h)return;
+      let hs=parseFloat(getComputedStyle(h).fontSize)||10.5; guard=0;
+      while(chip.scrollWidth>chip.clientWidth+1&&hs>8&&guard++<20){ hs-=0.5; h.style.fontSize=hs+'px'; }
+    });
+
+    /* ② 중단 줄 — 글씨가 제 칸보다 넓거나(nowrap 이라 칸을 넘어 그림) 줄이 넘치면
+       '최고·최저' → 현재 기온 순서로 조금씩 줄인다 */
+    const txt=document.querySelector('#w-now .wc-txt'), main=document.querySelector('#w-now .wc-main');
+    const over=()=> now.scrollWidth>now.clientWidth+1
+      || (!!txt && txt.scrollWidth>txt.clientWidth+1)
+      || (!!main && main.scrollWidth>main.clientWidth+0.5)
+      || (!!mm && mm.scrollWidth>mm.clientWidth+1);
+    const step=(el,min,by)=>{ if(!el)return; let fs=parseFloat(getComputedStyle(el).fontSize)||0, guard=0;
+      while(over()&&fs-by>=min&&guard++<40){ fs-=by; el.style.fontSize=fs+'px'; } };
+    step(mm,14,0.5); step(air,8.5,0.5); step(tp,30,1);
+    /* 그래도 2px쯤 모자라는 날(1024 겨울 -8° 등)은 글자 사이만 살짝 조인다 */
+    if(over()&&mm){ mm.style.letterSpacing='-1.2px'; if(over()) mm.style.letterSpacing='-1.5px'; }
+
+    /* ③ 마지막 — 예보 칸 글씨를 12px·아이콘 15px 까지 더 조인다 */
+    if(over()) chips.forEach((chip,i)=>{
+      [wt[i],wi[i]].forEach(el=>{ if(!el)return; let fs=parseFloat(getComputedStyle(el).fontSize)||0, guard=0;
+        while(over()&&fs>12&&guard++<20){ fs-=1; el.style.fontSize=fs+'px'; } });
+    });
+  }
+
+  /* '나갈 때' 라벨 옆 남은 폭에 옷차림 문구를 맞춘다(최소 8px) */
+  function fitTipC2(){
+    const el=document.getElementById('w-tip');
+    if(!el)return;
+    const row=el.parentElement, lb=row.querySelector('.wc-lb'), err=document.getElementById('w-err');
+    const none=el.classList.contains('hidden')||!el.textContent;   /* 못 가져온 상태에서는 라벨도 숨김 */
+    if(lb) lb.style.display=none?'none':'';
+    if(none)return;
+    const pad=parseFloat(getComputedStyle(row).paddingLeft)+parseFloat(getComputedStyle(row).paddingRight);
+    let used=lb?lb.offsetWidth+6:0;
+    if(err&&!err.classList.contains('hidden')) used+=err.offsetWidth+6;
+    const avail=row.clientWidth-pad-used;
+    el.style.fontSize='';
+    let fs=parseFloat(getComputedStyle(el).fontSize)||12.5, guard=0;
+    while(el.scrollWidth>avail&&fs>8&&guard++<30){ fs-=0.3; el.style.fontSize=fs.toFixed(1)+'px'; }
+  }
+
+  function adaptC2(){ paintBadge(); paintMinmax(); paintChips(); fitTipC2(); fitRowC3(); }
+
+  const baseR=renderWeather; renderWeather=function(){ baseR(); adaptC2(); };
+  const baseF=renderFail;    renderFail=function(){ baseF(); adaptC2(); };
+  fitTip=fitTipC2;
+  adaptC2();
+  setTimeout(adaptC2,300);
+  setTimeout(adaptC2,1200);
+  window.addEventListener('resize',adaptC2);
+})();
+</script>
+<script>
+/* ══════════ v72 ③ 날씨 카드 높이 어댑터 ══════════
+   · 날씨 카드 바깥 높이 = 왼쪽 칸(#hl)의 실제 내용 높이(첫 줄 위 ~ 마지막 줄 아래).
+     #hl 은 세로 중앙 정렬(justify-content:center)이라, 같은 높이면 카드의 위·아래 끝이
+     왼쪽 칸(등원준비 버튼 위 ~ 오늘 목표 아래)과 같은 선에 정확히 선다.
+   · 안쪽 요소 테두리 제거는 CSS(html.v72) 만으로 처리한다(여기서는 높이만 맞춘다). */
+(function(){
+  const DE=document.documentElement;
+  function leftH(){
+    const kids=[...document.querySelectorAll('#hl > *')].filter(k=>k.getClientRects().length);
+    if(!kids.length) return 0;
+    const a=kids[0].getBoundingClientRect(), b=kids[kids.length-1].getBoundingClientRect();
+    return Math.round((b.bottom-a.top)*10)/10;
+  }
+  function syncH(){
+    const h=leftH(); if(!(h>0))return;
+    DE.style.setProperty('--wc4h', h+'px');
+  }
+  window.syncWc4H=syncH;
+  syncH();
+
+  /* 왼쪽 칸 내용(버튼 두 줄 · 오늘 목표) 크기가 바뀌면 다시 맞춘다 */
+  try{
+    const ro=new ResizeObserver(syncH);
+    document.querySelectorAll('#hl > *').forEach(k=>ro.observe(k));
+    const hl=document.getElementById('hl'); if(hl)ro.observe(hl);
+  }catch(e){}
+
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(syncH).catch(()=>{});
+  [120,400,900,1800,3000].forEach(t=>setTimeout(syncH,t));
+  window.addEventListener('resize',syncH);
+  window.addEventListener('orientationchange',()=>setTimeout(syncH,200));
+
+  /* 날씨를 다시 그리거나 모드가 바뀔 때(아침↔저녁)도 같이 맞춘다 */
+  const baseR=renderWeather; renderWeather=function(){ const r=baseR.apply(this,arguments); syncH(); return r; };
+  const baseF=renderFail;    renderFail=function(){ const r=baseF.apply(this,arguments); syncH(); return r; };
+  const baseM=window.applyMode;
+  if(typeof baseM==='function') window.applyMode=function(){ const r=baseM.apply(this,arguments); setTimeout(syncH,80); return r; };
+})();
+</script>
+<script>
+/* ══════════ v72 ④ 날씨 카드 알약 어댑터 ══════════
+   왼쪽 세로 배지(중복)를 없애고, '미세 / 초미세'를 각자 등급 색 알약으로 그린다.
+   원본 날씨 코드와 C2·C4 어댑터는 그대로 두고, 그린 뒤에 맨 마지막으로 덧칠한다. */
+(function(){
+  const MAP={'d-good':'a-good','d-mod':'a-mod','d-bad':'a-bad','d-vbad':'a-vbad','d-unk':'a-unk'};
+
+  function paintAir(){
+    const el=document.getElementById('w-air'); if(!el)return;
+    const air=(typeof W!=='undefined'&&W&&W.air&&typeof W.air.pm10==='number'&&typeof W.air.pm25==='number')?W.air:null;
+    if(!air){
+      el.innerHTML='<span class="air-pill a-unk"><span class="al">미세</span>-</span>'+
+                   '<span class="air-pill a-unk"><span class="al">초미세</span>-</span>';
+      el.setAttribute('aria-label','미세먼지 정보 없음');
+      return;
+    }
+    const g=dustGrade(air.pm10,air.pm25);
+    const k10=legendClass(air.legend10)||g.pm10[1], k25=legendClass(air.legend25)||g.pm25[1];
+    const t10=air.legend10||g.pm10[0], t25=air.legend25||g.pm25[0];
+    el.innerHTML='<span class="air-pill '+(MAP[k10]||'a-unk')+'" title="미세먼지(PM10) '+round1(air.pm10)+'㎍/㎥ · '+t10+'">'+
+                   '<span class="al">미세</span>'+t10+'</span>'+
+                 '<span class="air-pill '+(MAP[k25]||'a-unk')+'" title="초미세먼지(PM2.5) '+round1(air.pm25)+'㎍/㎥ · '+t25+'">'+
+                   '<span class="al">초미세</span>'+t25+'</span>';
+    el.setAttribute('aria-label','미세 '+t10+', 초미세 '+t25);
+  }
+
+  /* 알약·최고최저가 제 칸을 넘지 않게 — 넘칠 때만 필요한 것부터 조금씩 줄인다.
+     순서: ① 알약 글씨(11.5→8.5) ② 최고·최저(18→14, 자간) ③ 마지막에 현재 기온(40→30).
+     C2 의 fitRowC3 는 '미세 좋음 · 초미세 좋음' 글자 줄을 기준으로 재도록 만들어져
+     알약을 그린 뒤에 부르면 알약 폭 때문에 최고·최저까지 줄여 버린다 → C5 는 직접 잰다. */
+  function availTxt(){
+    const now=document.getElementById('w-now'), hours=document.getElementById('w-hours'),
+          icon=document.getElementById('w-icon'), temp=document.getElementById('w-temp'),
+          main=document.querySelector('#w-now .wc-main');
+    if(!now||!hours||!icon||!temp||!main)return 0;
+    const g1=parseFloat(getComputedStyle(now).gap)||0, g2=parseFloat(getComputedStyle(main).gap)||0;
+    return now.clientWidth-hours.offsetWidth-g1-icon.offsetWidth-temp.offsetWidth-2*g2;
+  }
+  function pillNeed(){
+    const el=document.getElementById('w-air'); if(!el)return 0;
+    const kids=[...el.children]; if(!kids.length)return 0;
+    const gap=parseFloat(getComputedStyle(el).columnGap)||0;
+    return kids.reduce((a,c)=>a+c.getBoundingClientRect().width,0)+gap*(kids.length-1);
+  }
+  function mmNeed(){
+    const el=document.getElementById('w-minmax'); if(!el||!el.textContent.trim())return 0;
+    const rg=document.createRange(); rg.selectNodeContents(el);
+    return rg.getBoundingClientRect().width;
+  }
+  function fitC5(){
+    const air=document.getElementById('w-air'), mm=document.getElementById('w-minmax'),
+          temp=document.getElementById('w-temp');
+    if(!air)return;
+    air.style.fontSize=''; air.style.letterSpacing='';
+    if(mm){ mm.style.fontSize=''; mm.style.letterSpacing=''; }
+    if(temp) temp.style.fontSize='';
+    const avail=availTxt(); if(!(avail>0))return;
+
+    /* ① 알약 */
+    let guard=0;
+    while(pillNeed()>avail+1&&guard++<14){
+      const fs=parseFloat(getComputedStyle(air).fontSize)||11.5;
+      if(fs<=8)break;
+      air.style.fontSize=(fs-0.5)+'px';
+    }
+    if(pillNeed()>avail+1) air.style.letterSpacing='-.6px';
+
+    /* ② 최고·최저 */
+    guard=0;
+    while(mmNeed()>avail+1&&guard++<12){
+      const fs=parseFloat(getComputedStyle(mm).fontSize)||18;
+      if(fs<=14)break;
+      mm.style.fontSize=(fs-0.5)+'px';
+    }
+    if(mmNeed()>avail+1&&mm) mm.style.letterSpacing='-1.2px';
+
+    /* ③ 현재 기온 — 그래도 모자라는 날(1024 겨울 두 자리 음수 + 매우나쁨)만 */
+    guard=0;
+    while(Math.max(pillNeed(),mmNeed())>availTxt()+1&&temp){
+      const fs=parseFloat(getComputedStyle(temp).fontSize)||40;
+      if(fs<=30||guard++>10)break;
+      temp.style.fontSize=(fs-1)+'px';
+    }
+  }
+
+  function adaptC5(){ paintAir(); fitC5(); }
+
+  const baseR=renderWeather; renderWeather=function(){ const r=baseR.apply(this,arguments); adaptC5(); return r; };
+  const baseF=renderFail;    renderFail=function(){ const r=baseF.apply(this,arguments); adaptC5(); return r; };
+  adaptC5();
+  setTimeout(adaptC5,350);
+  setTimeout(adaptC5,1300);
+  window.addEventListener('resize',adaptC5);
+})();
 </script>
 </body>
 </html>
