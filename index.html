@@ -1,4 +1,15 @@
 <!doctype html>
+<!-- v73 (2026-11-30): ☀️ **등원 날 아침 '밥 먹기' 20분 타이머 안 2분 몬스터볼**(확정 시안 A6) +
+     🙈 **'같이 하자!' 말풍선 완전 제거**.
+     ① 밥 먹기 카드 — 번호 ③ 바로 오른쪽에 `2분 몬스터볼` 알약을 두고, 켜면 밥 먹는 그림 자리에
+        몬스터볼 10개(5×2)가 선다. 볼은 2분마다 하나씩 12시부터 시계방향 부채꼴(conic-gradient)로
+        서서히 꺼지고, 꺼질 때마다 기존 5분 응원 알람과 같은 소리가 울린다. 볼 아래에는 2분마다
+        바뀌는 한 줄 응원(11단계 · 3번째 `삼키자 꿀꺽! 3개 뚝딱 😋`). 켠 상태는 그날 기록(d.pb)에 남는다.
+        띠(📅 오늘 일정)가 선 날 카드 331px(1024 287px)에서도 볼·응원·타이머·`밥 먹기` 다섯 간격이
+        고르게(1180 8.4px · 1024 4.1px) 들어가고, 볼을 켜고 꺼도 타이머·라벨이 흔들리지 않는다.
+        붙는 곳은 등원 날 아침뿐 — 쉬는 날 30분·저녁 루틴은 그대로다.
+     ② 아침·저녁 모든 루틴에서 '지금 할 차례' 카드의 `같이 하자!` 말풍선을 없앴다 — 노란 테두리와
+        오른쪽 위 목표 포켓몬 원만 남는다. -->
 <!-- v72 (2026-11-29): 두 가지를 한 번에 반영했다.
      ① 🌤️ **날씨 칸 축소 + 4단계 미세 알약**(서연 님 확정 시안 C5) — 오후 11:48처럼 자정 무렵 `오후`가 '오/후' 두 줄로
         꺾이던 문제. 시계 글씨(66/60px)·파트너 크기는 그대로 두고 오른쪽 날씨 카드 폭만 줄여 가운데 칸을 넓혔다
@@ -452,10 +463,6 @@ body.eve4 #weather-card{width:calc((100% - 27px)/4*2 + 9px)}
 .task .num{position:absolute;top:7px;left:8px;width:32px;height:32px;border-radius:50%;background:#fff;
   border:var(--bw) solid var(--ink);color:var(--ink);font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;z-index:3;
   box-shadow:0 2px 0 rgba(34,43,56,.18)}
-.task .active-bubble{position:absolute;top:10px;left:46px;background:var(--yellow);border:2.5px solid var(--ink);
-  border-radius:11px;padding:2px 9px;font-size:12.5px;font-weight:900;color:#3d2f00;display:none;z-index:3;
-  box-shadow:0 3px 0 rgba(34,43,56,.2);white-space:nowrap}
-.task.active .active-bubble{display:block}
 /* 할 일 카드 오른쪽 위 미니 아이콘 — 어떤 단계에서도 항상 몬스터볼(목표를 미리 보여 주지 않는다) */
 .poke-mini{position:absolute;top:6px;right:6px;width:42px;height:42px;border-radius:50%;display:none;z-index:2;
   border:3px solid var(--ink);
@@ -510,7 +517,7 @@ body.eve4 #weather-card{width:calc((100% - 27px)/4*2 + 9px)}
   box-shadow:0 4px 0 rgba(34,43,56,.2);pointer-events:none;z-index:4}
 .task.done .check,.task.done .done-badge{display:flex}
 .task.done .task-img{opacity:.45}
-.task.done .active-bubble,.task.done .poke-mini{display:none}
+.task.done .poke-mini{display:none}
 /* ── v51: ⏰ 제한 시간 종료 잠금 ──
    세부 타이머(밥 먹기·샤워)를 0초까지 완료하지 못한 카드는 흐리게 음영 처리하고
    가운데에 '⏰ 시간 끝' 배지를 붙인다. 카드·타이머 버튼을 눌러도 완료되지 않는다. */
@@ -519,7 +526,7 @@ body.eve4 #weather-card{width:calc((100% - 27px)/4*2 + 9px)}
 .task.locked .task-img{opacity:.30;filter:grayscale(1) contrast(.92)}
 .task.locked .num{background:#E2E6EB;border-color:#8E97A4;color:#79828F;box-shadow:none}
 .task.locked .t-label{color:#6F7885}
-.task.locked .poke-mini,.task.locked .active-bubble{display:none}
+.task.locked .poke-mini{display:none}
 .task.locked .timer{background:#E3E7EC;border-color:#98A1AE;box-shadow:none}
 .task.locked .t-time,.task.locked .t-time.ended{color:#7C8593;animation:none}
 .task.locked .t-btns button{background:#DCE0E6;color:#7C8593;border-color:#98A1AE;box-shadow:none}
@@ -2355,6 +2362,296 @@ html.v72 .air-pill.a-unk {background:#EEF1F5;color:#7A8797}
 <script>/* v72 날씨 카드 — C2(폭 축소·3줄 배치) → C3(납작) → C4(높이 일치·안쪽 무테두리) → C5(4단계 미세 알약) 규칙을 모두 적용 */
 document.documentElement.classList.add('v72');
 </script>
+<style id="v73css">
+/* ══════════════════════════════════════════════════════════════════════
+   v73 CSS — 확정 시안 A6 그대로 (A3 → A5 → A6 순서, A4 는 넣지 않는다)
+   · 등원 날 아침 밥 먹기 카드(:not(.eve-task) · :not([data-k="study"]) · :not(.rest-eat-bonus))에만 붙는다.
+   · 클래스 이름 v73A3 · v73-ball · v73T · v73a3-on · v73a3-cheer 는 시안 그대로다(동작은 아래 v73 스크립트).
+   ══════════════════════════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════════════════════
+   v73 — 등원 날 아침 '밥 먹기' 카드 (A2 를 요청 3가지로 고친 판)
+   · 몬스터볼 OFF : 기존 밥 먹는 그림이 그대로 크게
+   · 몬스터볼 ON  : 그림 자리에 몬스터볼 10개(5×2)
+   · A3-1 시계방향 꺼짐 : 지금 꺼지고 있는 볼 하나가 **2분 동안 시계방향 부채꼴**로
+                          회색에 덮이며 서서히 꺼진다(conic-gradient 마스크). 13:40 = 60°.
+   · A3-2 토글 이동     : 오른쪽 아래 '볼 켬/볼 끔' 알약을 없애고, 카드 위 **번호 ③ 바로 옆**에
+                          `2분 몬스터볼` 알약을 둔다(목표 포켓몬 원과 절대 안 겹치게).
+   · A3-3 `같이 하자!` 말풍선은 아침·저녁 **전체에서 뺀다**(노란 테두리 + 목표 원만 남는다).
+   라이브에는 들어가지 않는 시안 전용 CSS.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── 몬스터볼 한 개 (켜짐 / 꺼짐) ─────────────────────────────────── */
+.v73-ball{position:relative;display:block;border-radius:50%;border:2.5px solid var(--ink);
+  background:linear-gradient(180deg,#E94B4B 0 46%,var(--ink) 46% 55%,#FFFFFF 55% 100%);
+  box-shadow:0 3px 0 rgba(34,43,56,.22),inset -2px -3px 0 rgba(0,0,0,.07),inset 3px 3px 0 rgba(255,255,255,.38);
+  transition:background .25s,opacity .25s,box-shadow .25s}
+.v73-ball::after{content:"";position:absolute;left:50%;top:50%;width:34%;height:34%;
+  transform:translate(-50%,-50%);border-radius:50%;background:#fff;border:2px solid var(--ink)}
+/* 꺼진 볼 — 빛을 잃은 회색 (테두리도 회색, 그림자 없음) */
+.v73-ball.off{background:linear-gradient(180deg,#DCE3EC 0 46%,#9AA3B0 46% 55%,#F5F7FA 55% 100%);
+  border-color:#9AA3B0;box-shadow:none;opacity:.92}
+.v73-ball.off::after{border-color:#9AA3B0;background:#F5F7FA}
+/* 지금 꺼지는 볼 — 노란 링. (A3: 덮개가 계속 움직이므로 볼은 위아래로 튀지 않게 했다 — 시선이 두 곳으로
+   갈리지 않고, 볼 판의 줄도 흔들리지 않는다. 예전 A2 의 튐은 animation 한 줄만 되살리면 된다.) */
+.v73-ball.next{box-shadow:0 0 0 3px rgba(250,204,21,.9),0 3px 0 rgba(34,43,56,.22)}
+.v73-ball.next.off{box-shadow:none}
+
+/* ── A3-1 ⭐ 시계방향 꺼짐(Sweep Wipe) ────────────────────────────────
+   지금 꺼지는 볼(하나) 안에만 이 층이 들어간다. 회색 볼을 그대로 한 겹 덮고,
+   conic-gradient 마스크로 12시부터 **시계방향**으로만 보이게 잘라 낸다.
+   --sw 가 0° → 360° 로 2분 동안 차오른다(JS 가 0.2초마다 갱신).
+   · inset:-3.5px + 테두리 3.5px → 볼의 검은 테두리까지 덮는다(다 덮이면 .off 볼과 똑같아져
+     꺼지는 순간 색이 튀지 않는다).
+   · z-index:1 → 볼의 흰 가운데(::after)보다 위에 그려지므로, 덮인 쪽 가운데도 회색이 된다.
+   · 가운데 원은 마스크 안에서 직접 그린다(radial-gradient) — 볼의 34% 와 같은 크기. */
+.v73-sw{position:absolute;inset:-3.5px;box-sizing:border-box;border:3.5px solid #9AA3B0;z-index:1;border-radius:50%;pointer-events:none;
+  background:
+    radial-gradient(circle closest-side at 50% 50%,#F5F7FA 0 29.5%,#9AA3B0 29.5% 34%,rgba(154,163,176,0) 34%),
+    linear-gradient(180deg,#DCE3EC 0 46%,#9AA3B0 46% 55%,#F5F7FA 55% 100%);
+  -webkit-mask-image:conic-gradient(from 0deg,#000 var(--sw,0deg),rgba(0,0,0,0) var(--sw,0deg));
+          mask-image:conic-gradient(from 0deg,#000 var(--sw,0deg),rgba(0,0,0,0) var(--sw,0deg))}
+
+/* ══════════ 그림 자리를 그대로 물려받는 몬스터볼 10개 (5×2) ══════════ */
+html.v73a3-on .task[data-k="eat"] .task-img{display:none}
+.v73A3{display:none;width:100%;flex:0 1 auto;min-height:0;
+  aspect-ratio:100 / 78;          /* 라이브 그림(폭 78%·정사각형)과 같은 세로 높이 → 켜고 꺼도 카드가 흔들리지 않는다 */
+  max-height:172px;margin:3px auto 5px;
+  flex-direction:column;align-items:center;justify-content:space-evenly;gap:3px}
+@media (max-height:800px){.v73A3{max-height:146px}}
+html.v73a3-on .task[data-k="eat"] .v73A3{display:flex}
+.v73A3>*{flex:0 0 auto}
+.task.done .v73A3{opacity:.5}
+
+.v73A3-hd{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;
+  font-weight:900;letter-spacing:-.45px;line-height:1.15;color:#41505F;white-space:nowrap}
+.v73A3-hd .nm{font-size:10.5px}
+.v73A3-hd .pb-n{font-size:16.5px;color:#C0392B;letter-spacing:-.3px;font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 0 rgba(255,255,255,.9)}
+.v73A3-hd .nx{display:inline-flex;align-items:baseline;gap:3px;font-size:10.5px;color:#1d5cad;
+  background:#EAF4FF;border:2px solid #BFD8F2;border-radius:99px;padding:0 7px;line-height:1.5}
+.v73A3-hd .nx b{font-size:11.5px;letter-spacing:-.1px;font-variant-numeric:tabular-nums}
+.v73A3.alloff .pb-n{color:#8A94A2}
+
+.v73A3-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 6px;width:100%;
+  align-items:center;justify-items:center}
+.v73A3-grid .v73-ball{width:100%;height:auto;aspect-ratio:1 / 1;border-width:3.5px}
+.v73A3-grid .v73-ball::after{border-width:3px}
+
+/* ══════════ 볼 아래 한 줄 응원 (2분마다 = 볼이 꺼질 때마다 문구가 바뀐다) ══════════ */
+.v73A3-cheer{display:none;align-items:center;justify-content:center;max-width:100%;height:22px;
+  padding:0 9px;border-radius:99px;background:#FFF7CC;border:2px solid #E5C25E;
+  font-size:11.5px;font-weight:900;letter-spacing:-.5px;color:#6B4A00;line-height:1;white-space:nowrap;
+  box-shadow:0 2px 0 rgba(34,43,56,.10)}
+html.v73a3-cheer .v73A3-cheer{display:inline-flex}
+html.v73a3-cheer .v73A3{gap:2px}
+html.v73a3-cheer .v73A3-grid{row-gap:8px}
+
+/* ══════════ A3-2 ⭐ 카드 위 **번호 ③ 바로 옆** '2분 몬스터볼' 알약 ══════════
+   · 자리: 번호 배지(왼쪽 8 + 32 = 오른쪽 끝 40)에서 6px 띄운 left:46 · 위 top:7 (배지와 같은 줄)
+   · 오른쪽은 목표 포켓몬 원(42px · right:6) 자리 — '지금 할 차례'일 때도 겹치지 않게
+     폭을 그 안에 맞춘다(1180: 알약 109 + 틈 14 / 1024: 알약 78 + 틈 5.5). */
+.v73T{position:absolute;left:46px;top:7px;z-index:5;display:inline-flex;align-items:center;gap:4px;
+  height:28px;padding:0 10px 0 5px;border:2.5px solid var(--ink);border-radius:99px;
+  background:#EFF3F8;font-family:inherit;font-size:12px;font-weight:900;letter-spacing:-.4px;
+  color:#5C6978;cursor:pointer;box-shadow:0 2px 0 rgba(34,43,56,.18);
+  transition:background .15s,color .15s,box-shadow .15s,transform .1s}
+.v73T:active{transform:translateY(2px);box-shadow:none}
+.v73T .v73-ball{width:17px;height:17px;border-width:2.5px;flex:0 0 auto}
+.v73T .v73-ball::after{border-width:2px}
+.v73T .tx{white-space:nowrap;line-height:1}
+/* 켜짐 — 빨간 알약 + 노란 테두리 불빛 */
+.v73T.on{background:linear-gradient(180deg,#FF7373 0%,#DA2F2F 100%);color:#fff;
+  box-shadow:0 2px 0 rgba(120,20,20,.30),0 0 0 3px rgba(250,204,21,.55)}
+/* 완료·시간 끝 카드에는 토글을 두지 않는다 */
+.task.done .v73T,.task.locked .v73T{display:none}
+
+/* ══════════════════════════════════════════════════════════════════
+   📅 '오늘 일정' 띠가 서는 아침 — 카드 세로가 띠(47px)+틈(8px)만큼 줄어든다
+   · 띠가 보이는 날에만 몬스터볼 판을 낮추고 볼을 한 단계 줄인다. JS 없이 CSS 만으로:
+     #lunch-row 와 #view-dash 는 같은 #app 의 형제라 `~` 로 찾을 수 있다.
+   · 카드 위 46px 는 번호 배지(왼쪽 위)·'2분 몬스터볼' 알약(그 옆)·목표 볼 원(오른쪽 위) 자리 —
+     판을 그 아래로 내려 배지가 판의 머리줄(몬스터볼 7/10)을 덮지 않게 한다.
+   · 판 높이를 고정값(--v73eat)으로 두어 그림(꺼짐)과 볼 판(켜짐)이 같은 자리를 차지한다.
+   ══════════════════════════════════════════════════════════════════ */
+#lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"]{--v73eat:124px;--v73bsz:34px;padding-top:46px;padding-bottom:4px}
+#lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"] .task-img{max-height:var(--v73eat)}
+#lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"] .v73A3{
+  aspect-ratio:auto;height:var(--v73eat);max-height:none;margin:0 auto 6px;gap:2px}
+#lunch-row:not(.hidden) ~ #view-dash .v73A3-grid{
+  grid-template-columns:repeat(5,var(--v73bsz));column-gap:6px;row-gap:8px;justify-content:center}
+#lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"] .timer{margin:1px 0 0}
+#lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"] .t-label{padding:2px 0 1px}
+
+/* 1024 폭(작은 아이패드)에서는 한 단계 조인다 */
+@media (max-width:1120px){
+  .v73A3-hd{gap:4px}
+  .v73A3-hd .nm{font-size:10px}
+  .v73A3-hd .pb-n{font-size:15px}
+  .v73A3-hd .nx{font-size:10px;padding:0 6px}
+  .v73A3-hd .nx b{font-size:11px}
+  .v73A3-grid{gap:9px 5px}
+  .v73A3-cheer{font-size:10.5px;height:21px;padding:0 7px;letter-spacing:-.6px}
+  /* 알약 — 번호 배지 오른쪽 ~83px 안에 (목표 볼 원 앞 8px 틈) */
+  .v73T{left:46px;top:7px;height:26px;font-size:10px;padding:0 4px 0 3px;gap:2px;letter-spacing:-.3px}
+  .v73T .v73-ball{width:12px;height:12px;border-width:2px}
+  .v73T .v73-ball::after{border-width:1.5px}
+  #lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"]{--v73eat:106px;--v73bsz:27px;padding-top:46px}
+  #lunch-row:not(.hidden) ~ #view-dash .v73A3-grid{column-gap:5px;row-gap:7px}
+  #lunch-row:not(.hidden) ~ #view-dash .v73A3-hd .nm{font-size:9.5px}
+  #lunch-row:not(.hidden) ~ #view-dash .v73A3-hd .pb-n{font-size:14px}
+  #lunch-row:not(.hidden) ~ #view-dash .v73A3-hd .nx{font-size:9.5px;padding:0 5px}
+  #lunch-row:not(.hidden) ~ #view-dash .v73A3-hd .nx b{font-size:10.5px}
+  #lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"] .timer{padding:3px 6px 3px}
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   v73 시안 A5 — ③ 밥 먹기 카드 '내부 전체 세로 여백' 정리
+   요청: "타이머와 밥 먹기 사이에도 여백이 있으면 좋겠어. 밥 먹기 카드 내부 전체 여백 정리해줘"
+
+   A4 는 판(.v73A3)이 남는 세로를 모두 받아 **판 안쪽만** 고르게 띄웠고(`space-evenly`),
+   타이머 아래는 `margin 1px` 뿐이라 `밥 먹기` 글자가 타이머 테두리에 **딱 붙어 있었다(0px)**.
+
+   A5 는 카드 안 간격을 **한 가지 리듬**으로 맞춘다.
+   · 판은 남는 세로를 받아 `space-evenly` — 판 위·머리줄↔볼·볼↔응원·응원↔판아래 네 간격이 같은 값(I).
+   · 타이머 위 여백 = 판 아래 여백(--v73b) + 판 안쪽 아래 간격(I) → 응원 ↔ 타이머 = I + --v73b
+   · 타이머 아래 여백 = --v73c → 타이머 ↔ 밥 먹기
+   · --v73b · --v73c 는 화면·띠 상태마다 '남는 세로'를 여섯 간격에 고르게 나눠 정한 값:
+       (판 위 · 머리줄↔볼 · 볼↔응원 · 응원↔타이머 · 타이머↔밥 먹기 · 라벨 바닥)
+
+       띠 있음 1180 (카드 331)   1.7 ·  1.7 ·  1.7 · 12.2 · 12 · 23   ← 남는 세로 29px 뿐
+       띠 없음 1180 (카드 386)  15.3 · 15.3 · 15.3 · 15.3 · 16 · 23   ← 거의 같은 값
+       띠 있음 1024 (카드 287)   0.3 ·  0.3 ·  0.3 ·  4.3 ·  5 · 16   ← 카드가 287px 뿐
+       띠 없음 1024 (카드 342)  11 · 11 · 11 · 11 ·  9 · 16
+
+     판 위 여백(I)도 같은 값이라, 알약 자리(46px) 아래에서 머리줄이 판 위에 붙지 않는다.
+   · 볼 끄기(그림)도 판과 **같은 자리**를 차지한다(그림은 `contain` 이라 크기는 그대로) →
+     켜고 꺼도 타이머·라벨이 0.0px 움직이지 않는다.
+   · 1·2·3·5번 라벨 바닥 여백은 모두 **23px**(테두리 3 + 20) — 띠가 서고 지는 것과 무관하게 같다.
+   라이브(index.html)·git 은 건드리지 않는다. 시안 전용 CSS.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── ① 1·2·3·5번 라벨을 카드 바닥 23px 에 — 네 카드 모두 같은 값 ───────── */
+#view-dash .task:not(.eve-task):not([data-k="study"]){padding-bottom:20px}          /* 테두리 3 + 20 = 23 */
+#view-dash .task:not(.eve-task):not([data-k="study"]) .t-label{margin-top:auto}
+#view-dash .task:not(.eve-task):not([data-k="study"]):not([data-k="eat"]) .task-img{margin-top:auto}
+#lunch-row:not(.hidden) ~ #view-dash .task:not(.eve-task):not([data-k="study"]){padding-bottom:20px}
+#lunch-row:not(.hidden) ~ #view-dash .task:not(.eve-task):not([data-k="study"]) .t-label{padding:2px 0 1px}
+
+/* ── ② ③ 밥 먹기 — 판이 남는 세로를 받고, 타이머 위·아래는 고정 여백 ──── */
+/* 카드 위 46px 은 번호 ③·`2분 몬스터볼` 알약·목표 포켓몬 원 자리(띠 없는 날도 같다) */
+#view-dash .task[data-k="eat"]:not(.rest-eat-bonus){padding-top:46px;--v73b:0px;--v73c:16px}
+#view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .v73A3{
+  height:auto;flex:1 1 auto;min-height:0;aspect-ratio:auto;max-height:none;
+  gap:0;justify-content:space-evenly;margin:0 auto var(--v73b)}
+#view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .task-img{
+  flex:1 1 auto;min-height:0;aspect-ratio:auto;max-height:none;
+  object-fit:contain;margin:0 auto var(--v73b)}
+#view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .timer{margin:0 0 var(--v73c)}
+#view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .t-label{margin-top:0}
+
+/* ══ 📅 오늘 일정 띠가 서면 카드가 55px 낮아진다 — 같은 리듬을 띠 기준으로 한 번 더 ══ */
+#lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"]:not(.rest-eat-bonus){--v73b:10.5px;--v73c:12px}
+#lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .v73A3{
+  height:auto;flex:1 1 auto;min-height:0;aspect-ratio:auto;max-height:none;
+  gap:0;justify-content:space-evenly;margin:0 auto var(--v73b)}
+#lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .task-img{
+  flex:1 1 auto;min-height:0;aspect-ratio:auto;max-height:none;
+  object-fit:contain;margin:0 auto var(--v73b)}
+#lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .timer{margin:0 0 var(--v73c)}
+#lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .t-label{margin-top:0}
+
+/* ══ 1024×768 — 카드가 287px(띠 있음)뿐이라 23px 를 낼 수 없다 ══════════
+   네 카드가 같은 높이(카드 바닥 16px)에 서고, ③ 은 남는 13px 를 타이머 위·아래에 나눠 쓴다. */
+@media (max-width:1120px){
+  #view-dash .task:not(.eve-task):not([data-k="study"]){padding-bottom:13px}
+  #lunch-row:not(.hidden) ~ #view-dash .task:not(.eve-task):not([data-k="study"]){padding-bottom:13px}
+  #view-dash .task[data-k="eat"]:not(.rest-eat-bonus){--v73b:0px;--v73c:9px}
+  /* 띠가 선 1024 는 카드가 287px — 판을 3px 내려 목표 포켓몬 원(위 6+42) 아래에서 머리줄이 시작하게 */
+  #lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"]:not(.rest-eat-bonus){--v73b:4px;--v73c:5px;--v73mt:3px}
+  #lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .v73A3{margin:var(--v73mt,0) auto var(--v73b)}
+  #lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .task-img{margin:var(--v73mt,0) auto var(--v73b)}
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   v73 시안 A6 — ③ 밥 먹기 카드: 볼 살짝 축소 + 타이머 콤팩트 + 남는 여백 '고르게' 재배분
+
+   A5 를 보고: "일정바가 있는 날 `몬스터볼 7/10` · 볼 · 응원문구 사이가 다시 붙어 보인다."
+   → A5 는 띠가 선 1180 에서 판 안쪽 간격이 1.7px 밖에 안 됐다(카드 331px 에 남는 세로가 29px 뿐).
+
+   A6 는 세로를 조금 벌려서 그 29px 를 **다섯 간격에 똑같이** 나눈다.
+     · 볼 지름 34 → 30px · 볼 줄간격 8 → 6px        : 판 세로 76 → 66  (-10px)
+     · 타이머 위/아래 padding 1px 씩 + 내부 gap 1px  : 타이머 87.5 → 84.5 (-3px)
+     · 남는 세로를 다섯 간격이 같아지도록 --v73b · --v73c 를 정한다.
+
+        띠 있음 1180 (카드 331)   8.4 · 8.5 · 8.4 · 8.5 · 8.4   ← A5: 1.7 · 1.7 · 1.7 · 12.2 · 12
+        띠 없음 1180 (카드 386)  16.2 · 16.2 · 16.2 · 16.2 · 16.0 ← A5: 15.3 · 15.3 · 15.3 · 15.3 · 16
+        띠 있음 1024 (카드 287)   4.1 · 4.1 · 4.1 · 4.1 · 4.1   ← A5: 0.3 · 0.3 · 0.3 · 4.3 · 5
+        띠 없음 1024 (카드 342)  11.1 · 11.1 · 11.1 · 11.1 · 11.1
+
+     (다섯 간격 = 판 위 · 머리줄↔볼 · 볼↔응원 · 응원↔타이머 · 타이머↔밥 먹기)
+
+   · 볼 꺼진 상태(그림)도 판과 같은 자리를 차지한다 → 켜고 꺼도 타이머·라벨 0.0px (A5 그대로).
+   · 1·2·3·5번 라벨 바닥 여백은 1180 = 23px / 1024 = 16px 그대로(네 카드 오차 0.0px).
+   라이브(index.html)·git 은 건드리지 않는다. 시안 전용 CSS — v73a3.css · v73a5.css 뒤에 붙인다.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── ① 타이머 박스 3px 콤팩트 ───────────────────────────────────────────
+   글씨(t-time 27px)·버튼(min-height 44px·padding 8px)·테두리(2.5px)는 **그대로**.
+   타이머 자신의 위/아래 padding 과 시간↔버튼 사이 간격만 1px 씩 줄인다. */
+#view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .timer{gap:2px;padding:3px 6px 4px}          /* 87.5 → 84.5 */
+@media (max-width:1120px){
+  #view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .timer{gap:2px;padding:3px 4px 4px}        /* 87.5 → 84.5 */
+  #lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .timer{gap:2px;padding:2px 6px 2px}  /* 84.5 → 81.5 */
+}
+
+/* ── ② 1180 · 일정 띠가 선 날: 볼 34 → 30px, 줄간격 8 → 6px ───────────────
+   (띠 없는 날은 A5 그대로 36.1px · 줄간격 8 — 카드가 386px 로 넉넉해 볼이 작아 보이지 않게) */
+@media (min-width:1121px){
+  #lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"]:not(.rest-eat-bonus){--v73bsz:30px}
+  #lunch-row:not(.hidden) ~ #view-dash .v73A3-grid{grid-template-columns:repeat(5,var(--v73bsz));row-gap:6px}
+}
+
+/* ── ③ 남는 세로를 다섯 간격에 똑같이 ────────────────────────────────────
+   판(.v73A3)은 A5 그대로 flex:1 + space-evenly → 판 위·머리줄↔볼·볼↔응원·판아래 네 간격이 같다(I).
+   · 응원↔타이머 = I + --v73b  →  --v73b:0 이면 I
+   · 타이머↔밥 먹기 = --v73c   →  --v73c 도 I 로 맞춘다
+   ⇒ 다섯 간격이 모두 같은 값. */
+
+/* 1180 · 띠 있음 : 29px + 13px(볼·타이머에서 번 것) = 42px → 다섯 간격 8.4px */
+@media (min-width:1121px){
+  #lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"]:not(.rest-eat-bonus){--v73b:0px;--v73c:8.4px}
+}
+/* 1180 · 띠 없음 : 타이머가 3px 짧아진 만큼 판이 커져 간격이 15.3 → 16.2 로 저절로 고르게 된다 */
+#view-dash .task[data-k="eat"]:not(.rest-eat-bonus){--v73b:0px;--v73c:16px}
+
+/* ══ 1024×768 — 카드가 287px(띠 있음)뿐: 볼 27 → 25px, 줄간격 7 → 5px ══════ */
+@media (max-width:1120px){
+  /* 띠 있는 날 : 볼과 타이머에서 9px 를 벌어 다섯 간격 4px 대 */
+  #lunch-row:not(.hidden) ~ #view-dash .task[data-k="eat"]:not(.rest-eat-bonus){
+    --v73bsz:25px;--v73b:0px;--v73c:4.1px;--v73mt:2px}
+  #lunch-row:not(.hidden) ~ #view-dash .v73A3-grid{grid-template-columns:repeat(5,var(--v73bsz));column-gap:5px;row-gap:5px}
+  /* 띠 없는 날 : 11.1 → 전부 11.1px */
+  #view-dash .task[data-k="eat"]:not(.rest-eat-bonus){--v73b:0px;--v73c:11.1px}
+}
+
+/* ── 판 안쪽 간격은 A5 의 space-evenly 그대로 (판이 남는 세로를 다 받는다) ── */
+#view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .v73A3,
+#view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .task-img{
+  height:auto;flex:1 1 auto;min-height:0;aspect-ratio:auto;max-height:none;gap:0;
+  justify-content:space-evenly;margin:var(--v73mt,0) auto var(--v73b)}
+#view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .task-img{object-fit:contain}
+#view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .timer{margin:0 0 var(--v73c)}
+#view-dash .task[data-k="eat"]:not(.rest-eat-bonus) .t-label{margin-top:0}
+
+/* ── 1·2·3·5번 라벨 바닥 여백 — A5 와 같은 값(1180 = 23px · 1024 = 16px) ── */
+#view-dash .task:not(.eve-task):not([data-k="study"]){padding-bottom:20px}
+#lunch-row:not(.hidden) ~ #view-dash .task:not(.eve-task):not([data-k="study"]){padding-bottom:20px}
+@media (max-width:1120px){
+  #view-dash .task:not(.eve-task):not([data-k="study"]){padding-bottom:13px}
+  #lunch-row:not(.hidden) ~ #view-dash .task:not(.eve-task):not([data-k="study"]){padding-bottom:13px}
+}
+
+</style>
 </head>
 <body>
 <div id="sky"><span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span><span class="cloud c4"></span></div>
@@ -3917,7 +4214,6 @@ function buildTasks(){
     el.id=`task-${i+1}`;el.dataset.k=t.k;
     const total=t.secs||(t.timer?dayTotalSec(todayKey()):0);
     let inner=`<div class="num">${i+1}</div>
-      <div class="active-bubble">같이 하자!</div>
       <span class="poke-mini" aria-hidden="true"></span>
       <img class="task-img" src="assets/${t.img}.png?v=20" alt="${t.label}">
       ${t.timer?`<div class="timer" id="tm-${t.k}">
@@ -4410,6 +4706,8 @@ function cheerTick(k,left){
   if(!t||!t.running)return;
   if(k==='eat'&&isEveMode())return;             /* 지금 화면의 타이머만 */
   if(k==='eve_eat'&&!isEveMode())return;
+  /* v73: 2분 몬스터볼 ON 이면 5·10·15분 파트너 팝업 대신 볼이 2분마다 알람을 울린다 */
+  if(k==='eat'&&typeof morBallOn==='function'&&morBallOn())return;
   if(!document.getElementById('tm-'+k))return;
   if(stateFor(k).tasks[k])return;               /* 완료된 항목 */
   if(timerLocked(k))return;                     /* 시간 종료 잠금 */
@@ -10624,6 +10922,231 @@ scheduleSongTick();
   setTimeout(adaptC5,1300);
   window.addEventListener('resize',adaptC5);
 })();
+</script>
+<script id="v73js">
+/* ══════════════════════════════════════════════════════════════════════
+   v73 (2026-11-30): 등원 날 아침 '밥 먹기' 20분 타이머 안 2분 몬스터볼
+   확정 시안 A6 그대로 — 화면(CSS: v73a3 → v73a5 → v73a6) 위에서 동작만 맡는다.
+   · 토글 — 카드 위 번호 ③ 바로 오른쪽 `2분 몬스터볼` 알약. 켠 상태는 그날 기록(d.pb)에 남아
+     새로고침·백업 복원 뒤에도 그대로다.
+   · 볼 10개(5×2) — 20분 타이머의 남은 시간에서 계산한다. 2분마다 하나씩 12시부터
+     시계방향 부채꼴(conic-gradient)로 회색에 덮여 꺼지고, 꺼질 때마다 기존 5분 응원 알람과
+     같은 소리(cheerChime)가 울린다. 볼이 켜져 있는 동안에는 5·10·15분 파트너 팝업 대신
+     볼 아래 한 줄 응원만 쓴다(cheerTick 에서 건너뛴다).
+   · 켜는 터치가 곧 시작 — 아직 시작 전이면 그 터치로 20분 타이머도 함께 시작한다.
+   · 붙는 곳은 **등원 날 아침 밥 먹기 카드 하나뿐** — 쉬는 날(30분)·저녁 루틴은 라이브 그대로.
+   ══════════════════════════════════════════════════════════════════════ */
+(function(){
+  'use strict';
+
+  var TOTAL=10, PER=120;                       /* 2분 × 10개 = 20분 */
+  /* 2분마다(볼이 하나 꺼질 때마다) 바뀌는 한 줄 응원 — 3번째 문구는 확정본 */
+  var CHEER=[
+    '아침밥 출발! 🚀',
+    '한 입 크게! 1개 뚝딱 ✨',
+    '꼭꼭 씹어! 2개 뚝딱 ✨',
+    '삼키자 꿀꺽! 3개 뚝딱 😋',
+    '절반 왔어! 4개 뚝딱 💪',
+    '반 넘었어! 5개 뚝딱 ✨',
+    '잘하고 있어! 6개 뚝딱 ✨',
+    '숟가락 들고! 7개 뚝딱 🥄',
+    '거의 다 왔어! 8개 뚝딱 🏃',
+    '마지막 볼! 힘내자 ✨',
+    '다 먹었다! 완료 🎉'
+  ];
+
+  var on=false, block=null, balls=[], pill=null, cheer=null, swEl=null, lastOff=-1;
+
+  function q(s,r){return (r||document).querySelector(s);}
+  function rec(){ try{ return day(todayKey()); }catch(e){ return null; } }
+  function eatCard(){ return q('#view-dash .task[data-k="eat"]'); }
+  /* 이 화면(등원 날 아침)에만 — 쉬는 날 30분 타이머·저녁 루틴에는 붙이지 않는다 */
+  function here(){ try{ return !isRestDay()&&!isEveMode()&&!!eatCard(); }catch(e){ return !!eatCard(); } }
+
+  /* ── 지금 상태: 남은 시간 → 몇 개가 꺼졌나 · 지금 볼이 얼마나 덮였나 ───── */
+  function st(){
+    var t=null,total=1200;
+    try{ t=timerOf('eat'); total=timerTotalOf('eat'); }catch(e){}
+    var left=t?liveLeft(t):total;
+    var elapsed=Math.max(0,total-left);
+    var off=Math.min(TOTAL,Math.max(0,Math.floor(elapsed/PER)));
+    var nextIn=off>=TOTAL?0:PER-(elapsed%PER);
+    /* 지금 꺼지는 볼이 2분 중 얼마나 지났나(0 → 1) — 시계방향 덮임 각도 */
+    var frac=off>=TOTAL?1:(elapsed%PER)/PER;
+    return {left:left,off:off,on:TOTAL-off,nextIn:nextIn,frac:frac,running:!!(t&&t.running)};
+  }
+
+  function mkBall(){
+    var b=document.createElement('i');
+    b.className='v73-ball';
+    b.setAttribute('aria-hidden','true');
+    return b;
+  }
+
+  /* ── 토글 알약 — 카드 위 번호 ③ 바로 옆 ─────────────────────────────── */
+  function buildPill(card){
+    if(pill&&card.contains(pill))return;
+    var b=document.createElement('button');
+    b.type='button';
+    b.id='v73T';
+    b.className='v73T';
+    b.setAttribute('aria-pressed','false');
+    b.innerHTML='<i class="v73-ball off" aria-hidden="true"></i><span class="tx">2분 몬스터볼</span>';
+    b.addEventListener('click',function(e){
+      e.preventDefault(); e.stopPropagation();
+      toggle();
+    });
+    card.appendChild(b);
+    pill=b;
+  }
+
+  function buildBlock(card){
+    if(block&&card.contains(block))return;
+    var img=q('.task-img',card);
+    if(!img)return;
+    var box=document.createElement('div');
+    box.className='v73A3';
+    box.innerHTML=
+      '<div class="v73A3-hd"><span class="nm">몬스터볼</span><span class="pb-n">10/10</span>'+
+        '<span class="nx">다음 <b>02:00</b></span></div>'+
+      '<div class="v73A3-grid"></div>'+
+      '<div class="v73A3-cheer"></div>';
+    img.parentNode.insertBefore(box,img.nextSibling);
+    cheer=q('.v73A3-cheer',box);
+    var g=q('.v73A3-grid',box);
+    balls=[]; swEl=null;
+    for(var i=0;i<TOTAL;i++){
+      var e=mkBall();
+      balls.push(e);
+      g.appendChild(e);
+    }
+    block=box;
+  }
+
+  function build(){
+    if(!here())return false;
+    var card=eatCard();
+    if(!card||!q('.task-img',card))return false;    /* renderTasks 도중 잠깐 */
+    buildPill(card);
+    buildBlock(card);
+    return !!block&&card.contains(block);
+  }
+
+  /* ── 덮개를 '지금 꺼지는 볼' 하나에만 옮겨 다니게 한다 ──────────────── */
+  function sweep(s){
+    if(!on||!balls.length||s.off>=TOTAL){
+      if(swEl&&swEl.parentNode)swEl.parentNode.removeChild(swEl);
+      return;
+    }
+    var cur=balls[s.off];
+    if(!swEl){
+      swEl=document.createElement('i');
+      swEl.className='v73-sw';
+      swEl.setAttribute('aria-hidden','true');
+    }
+    if(swEl.parentNode!==cur)cur.appendChild(swEl);
+    swEl.style.setProperty('--sw',(s.frac*360).toFixed(1)+'deg');
+  }
+
+  function paint(){
+    if(!block||!document.contains(block))return;
+    var s=st();
+    document.documentElement.classList.toggle('v73a3-on',!!on&&here());
+    block.classList.toggle('alloff',s.off>=TOTAL);
+
+    var n=q('.pb-n',block),nx=q('.v73A3-hd .nx b',block);
+    if(n)n.textContent=s.on+'/10';
+    if(nx)nx.textContent=s.off>=TOTAL?'끝':fmtSec(s.nextIn);
+
+    for(var i=0;i<balls.length;i++){
+      balls[i].classList.toggle('off',i<s.off);
+      balls[i].classList.toggle('next',i===s.off&&s.off<TOTAL);
+    }
+    sweep(s);
+    if(cheer){
+      var tx=CHEER[Math.min(CHEER.length-1,s.off)];
+      if(cheer.textContent!==tx)cheer.textContent=tx;
+    }
+    if(pill){
+      pill.classList.toggle('on',!!on);
+      pill.setAttribute('aria-pressed',on?'true':'false');
+      pill.setAttribute('aria-label','2분 몬스터볼 '+(on?'끄기':'켜기'));
+      var pb=q('.v73-ball',pill);
+      if(pb)pb.classList.toggle('off',!on);
+    }
+  }
+
+  /* 볼이 하나 꺼질 때 = 2분마다 — 기존 5분 응원과 같은 알람 소리 */
+  function bell(){ try{ cheerChime(); }catch(e){} }
+
+  /* 0.2초마다 덮이는 각도만 다시 계산(2분에 360° — 0.75°씩) */
+  function tick(){
+    if(!on||!block||!document.contains(block))return;
+    var s=st();
+    if(s.off!==lastOff){
+      /* 20분이 다 되어 마지막 볼이 꺼지는 순간은 기존 '시간 끝' 버저가 울리므로 겹치지 않게 넘긴다 */
+      if(lastOff>=0&&s.off>lastOff&&s.running&&s.left>2)bell();
+      lastOff=s.off;
+      paint();
+    }else if(s.running)sweep(s);
+  }
+
+  /* ── 토글 ───────────────────────────────────────────────────────── */
+  function toggle(){
+    if(!here())return;
+    var d=rec();
+    if(!d)return;
+    if(!on){
+      var t=null,locked=false;
+      try{ t=timerOf('eat'); locked=timerLocked('eat'); }catch(e){}
+      /* 아직 시작 전이면 볼을 켜는 그 터치로 20분 타이머도 함께 시작한다 */
+      if(t&&!t.running&&!locked){ try{ timerAct('eat','start'); }catch(e){} }
+      on=true;
+    }else{
+      on=false;
+    }
+    d.pb=on;
+    try{ save(); }catch(e){}
+    lastOff=st().off;            /* 켜고 끄는 그 순간에는 소리가 나지 않게 */
+    build(); paint();
+  }
+
+  /* 화면에 다시 그려져도 토글·볼 줄이 살아 있게 */
+  try{
+    var baseRT=window.renderTasks;
+    window.renderTasks=function(){
+      var r=baseRT.apply(this,arguments);
+      try{ build(); paint(); }catch(e){}
+      return r;
+    };
+  }catch(e){}
+
+  /* cheerTick(5·10·15분 파트너 응원)이 볼 ON 인지 물어본다 — ON 이면 2분 알람이 그 자리를 맡는다 */
+  window.morBallOn=function(){
+    try{ return !!(rec()&&rec().pb)&&!isRestDay()&&!isEveMode(); }catch(e){ return false; }
+  };
+
+  function readOn(){ on=!!(rec()&&rec().pb); lastOff=st().off; }
+
+  document.documentElement.classList.add('v73');          /* 버전 표기 */
+  document.documentElement.classList.add('v73a3-cheer');  /* 한 줄 응원은 확정(2안)이라 항상 */
+  readOn();
+  build(); paint();
+
+  /* 0.25초: 새로 그려진 카드에 토글·볼을 다시 붙이고 덮개 각도를 갱신 */
+  setInterval(function(){
+    if(!here()){
+      if(document.documentElement.classList.contains('v73a3-on'))
+        document.documentElement.classList.remove('v73a3-on');
+      return;
+    }
+    if(!block||!eatCard().contains(block))readOn();       /* 새로 그려졌으면 저장값에서 다시 읽는다 */
+    if(build())tick();
+  },250);
+  /* 1초: 머리줄 '다음 MM:SS' 카운트다운 */
+  setInterval(function(){ if(on)paint(); },1000);
+})();
+
 </script>
 </body>
 </html>
