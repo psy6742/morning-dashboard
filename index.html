@@ -1,4 +1,16 @@
 <!doctype html>
+<!-- v74 (2026-12-01): 🌅 **등원 날 아침 '밥 먹기' 카드 2분 몬스터볼 두 가지 손질**
+     ① `2분 몬스터볼` 알약 안의 몬스터볼을 **켜기 전에도 켜졌을 때와 똑같은 선명한 빨간 몬스터볼**로 보이게 했다.
+        v73 은 알약의 볼에 `.off`(빨간 볼을 회색으로 죽인 클래스)를 붙여, 아침 등원 카드에서 켜기 전 볼만
+        회색으로 남아 있었다 — 카드에서 켜기 전 회색으로 보이는 볼은 이 하나뿐이다(볼 10개 판은 켤 때만 선다).
+        알약 자체도 켜기 전 회색 바탕·회색 글씨 → **연한 빨간 바탕·빨간 글씨·빨간 테두리**로 바꿔, 켜기 전에도
+        빨간 몬스터볼과 어울리게 했다. 켜면 지금처럼 진한 빨간 알약 + 노란 빛(.v73T.on)으로 한 단계 더 밝아진다.
+        (볼 판이 켤 때만 서므로, 켜고 끔의 구분은 알약의 밝기와 볼 판으로 한다.)
+     ② `2분 몬스터볼` 은 **ON/OFF 만 바꾼다 — 20분 식사 타이머를 켜는 터치로 시작하지 않는다.**
+        볼을 켜면 볼 판(10/10 · 다음 02:00 · 첫 응원)이 서고 거기서 멈춰 있다가, 카드의 `▶ 시작`을 눌러야
+        20분 타이머와 2분 몬스터볼 카운트다운이 함께 시작된다(v73 은 켜는 그 터치로 타이머까지 시작했다).
+        타이머가 이미 도는 중에 볼을 켜거나 꺼내는 경우는 그대로 — 볼 줄이 지금 남은 시간에 맞춰 서고,
+        볼을 끄면 5·10·15분 파트너 응원이 다시 그 자리를 맡는다. -->
 <!-- v73 (2026-11-30): ☀️ **등원 날 아침 '밥 먹기' 20분 타이머 안 2분 몬스터볼**(확정 시안 A6) +
      🙈 **'같이 하자!' 말풍선 완전 제거**.
      ① 밥 먹기 카드 — 번호 ③ 바로 오른쪽에 `2분 몬스터볼` 알약을 두고, 켜면 밥 먹는 그림 자리에
@@ -2651,6 +2663,25 @@ html.v73a3-cheer .v73A3-grid{row-gap:8px}
   #lunch-row:not(.hidden) ~ #view-dash .task:not(.eve-task):not([data-k="study"]){padding-bottom:13px}
 }
 
+</style>
+<style id="v74css">
+/* ══════════════════════════════════════════════════════════════════════
+   v74 (2026-12-01) — `2분 몬스터볼` 알약 안의 몬스터볼은 켜기 전에도 빨간 볼
+   v73 은 알약의 볼에 `.off` 를 붙여 회색으로 죽였다(볼 판의 '꺼진 볼'과 같은 규칙을 그대로 물려받았다).
+   볼 판의 꺼짐은 2분 카운트다운의 표시라 그대로 두고, **알약의 볼만** 켜졌을 때와 같은 기본 빨간 볼로
+   되돌린다 — 켜고 끔은 알약 배경(.v73T.on)으로만 구분한다.
+   ══════════════════════════════════════════════════════════════════════ */
+.v73T .v73-ball.off{
+  background:linear-gradient(180deg,#E94B4B 0 46%,var(--ink) 46% 55%,#FFFFFF 55% 100%);
+  border-color:var(--ink);opacity:1;
+  box-shadow:0 3px 0 rgba(34,43,56,.22),inset -2px -3px 0 rgba(0,0,0,.07),inset 3px 3px 0 rgba(255,255,255,.38)}
+.v73T .v73-ball.off::after{border-color:var(--ink);background:#fff}
+/* 알약 자체도 켜기 전에 회색이 아니다 — 회색 대신 연한 빨간 바탕 + 빨간 글씨,
+   켜면 지금처럼 진한 빨간 알약 + 노란 빛(.v73T.on)으로 한 단계 더 밝아진다. */
+.v73T:not(.on){background:linear-gradient(180deg,#FFF3F3 0%,#FFE1E1 100%);color:#C0392B;
+  border-color:#C0392B;box-shadow:0 2px 0 rgba(120,20,20,.18)}
+.v73T:not(.on) .tx{color:#C0392B}
+.v73T:not(.on):active{box-shadow:none}
 </style>
 </head>
 <body>
@@ -10928,12 +10959,14 @@ scheduleSongTick();
    v73 (2026-11-30): 등원 날 아침 '밥 먹기' 20분 타이머 안 2분 몬스터볼
    확정 시안 A6 그대로 — 화면(CSS: v73a3 → v73a5 → v73a6) 위에서 동작만 맡는다.
    · 토글 — 카드 위 번호 ③ 바로 오른쪽 `2분 몬스터볼` 알약. 켠 상태는 그날 기록(d.pb)에 남아
-     새로고침·백업 복원 뒤에도 그대로다.
+     새로고침·백업 복원 뒤에도 그대로다. 알약 안의 몬스터볼은 켜기 전에도 켜졌을 때와 같은 빨간 볼이다(v74 —
+     켜고 끔은 알약 배경으로만 구분).
    · 볼 10개(5×2) — 20분 타이머의 남은 시간에서 계산한다. 2분마다 하나씩 12시부터
      시계방향 부채꼴(conic-gradient)로 회색에 덮여 꺼지고, 꺼질 때마다 기존 5분 응원 알람과
      같은 소리(cheerChime)가 울린다. 볼이 켜져 있는 동안에는 5·10·15분 파트너 팝업 대신
      볼 아래 한 줄 응원만 쓴다(cheerTick 에서 건너뛴다).
-   · 켜는 터치가 곧 시작 — 아직 시작 전이면 그 터치로 20분 타이머도 함께 시작한다.
+   · v74: 켜는 터치는 **볼 판만 세운다** — 20분 타이머는 카드의 `▶ 시작`을 눌러야 시작한다
+     (v73 은 켜는 그 터치로 타이머도 함께 시작했다).
    · 붙는 곳은 **등원 날 아침 밥 먹기 카드 하나뿐** — 쉬는 날(30분)·저녁 루틴은 라이브 그대로.
    ══════════════════════════════════════════════════════════════════════ */
 (function(){
@@ -10991,7 +11024,7 @@ scheduleSongTick();
     b.id='v73T';
     b.className='v73T';
     b.setAttribute('aria-pressed','false');
-    b.innerHTML='<i class="v73-ball off" aria-hidden="true"></i><span class="tx">2분 몬스터볼</span>';
+    b.innerHTML='<i class="v73-ball" aria-hidden="true"></i><span class="tx">2분 몬스터볼</span>';
     b.addEventListener('click',function(e){
       e.preventDefault(); e.stopPropagation();
       toggle();
@@ -11072,7 +11105,7 @@ scheduleSongTick();
       pill.setAttribute('aria-pressed',on?'true':'false');
       pill.setAttribute('aria-label','2분 몬스터볼 '+(on?'끄기':'켜기'));
       var pb=q('.v73-ball',pill);
-      if(pb)pb.classList.toggle('off',!on);
+      if(pb)pb.classList.remove('off');      /* v74: 켜기 전에도 빨간 몬스터볼 — 회색으로 죽이지 않는다 */
     }
   }
 
@@ -11097,10 +11130,8 @@ scheduleSongTick();
     var d=rec();
     if(!d)return;
     if(!on){
-      var t=null,locked=false;
-      try{ t=timerOf('eat'); locked=timerLocked('eat'); }catch(e){}
-      /* 아직 시작 전이면 볼을 켜는 그 터치로 20분 타이머도 함께 시작한다 */
-      if(t&&!t.running&&!locked){ try{ timerAct('eat','start'); }catch(e){} }
+      /* v74: 켜는 터치는 볼 판만 세운다 — 20분 식사 타이머는 아래 `▶ 시작` 버튼으로만 시작한다.
+         (v73 은 이 터치에서 timerAct('eat','start') 까지 불러 타이머가 바로 흘렀다.) */
       on=true;
     }else{
       on=false;
@@ -11129,6 +11160,7 @@ scheduleSongTick();
   function readOn(){ on=!!(rec()&&rec().pb); lastOff=st().off; }
 
   document.documentElement.classList.add('v73');          /* 버전 표기 */
+  document.documentElement.classList.add('v74');          /* v74: 알약 볼 빨강 · 켜기와 시작 분리 */
   document.documentElement.classList.add('v73a3-cheer');  /* 한 줄 응원은 확정(2안)이라 항상 */
   readOn();
   build(); paint();
