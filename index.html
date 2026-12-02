@@ -1,4 +1,16 @@
 <!doctype html>
+<!-- v75 (2026-12-02): 두 가지 — ① 🧺 **저녁 `샤워하기` 완료 전 '샤워타올은 정리했니?' 확인 팝업** ·
+     ② 🔊 **왼쪽 위 1행 3등분(`☀️/🌙 할 일` · `🔊 소리` · `⚙️ 설정`)**(확정 시안 A안).
+     ① 저녁 루틴 `샤워하기`에서 타이머 `⏹ 끝`을 누르거나 카드를 눌러 완료하려는 순간, 곧바로 완료하지 않고
+        "샤워타올은 정리했니?" 팝업이 뜬다. `아직이야` → 팝업만 닫히고 아무것도 바뀌지 않는다(타이머는 그대로).
+        `응` → 그제야 `샤워하기`가 완료되고(+10 EXP·타이머 종료·샤워 음원 정지) 루틴 완료 연출로 이어진다.
+        보호자 설정의 `인정`은 이 팝업을 거치지 않는다(보호자가 직접 확인한 것이라).
+     ② 왼쪽 위 1행을 2등분 → **3등분**(`68.7px × 36px` · 간격 4px)하고 가운데에 `🔊 소리` 버튼을 넣었다.
+        글자는 3칸 폭에 맞춰 `아침 할 일` → `할 일` 로 줄였다(☀️·🌙 아이콘이 아침·저녁을 이미 말한다).
+        화면을 껐다 켠 뒤(`visibilitychange` → visible) 0.5초 뒤 `AudioContext`가 `running`이 아니면
+        **연주황 바탕 + `🔇 소리`**로 잠김을 보여 주고, 누르면 오디오·화면유지 세션을 그 터치 안에서 깨우며
+        짧은 `'딩동'` 확인음(Web Audio 880→1174.7Hz, 안 되면 미리 만든 WAV를 `<audio>`로)이 울린 뒤
+        0.9초 노란 빛 → 평소 흰 `🔊 소리` 버튼으로 돌아온다. 앱을 처음 켰을 때는 흰 버튼 그대로다. -->
 <!-- v74 (2026-12-01): 🌅 **등원 날 아침 '밥 먹기' 카드 2분 몬스터볼 두 가지 손질**
      ① `2분 몬스터볼` 알약 안의 몬스터볼을 **켜기 전에도 켜졌을 때와 똑같은 선명한 빨간 몬스터볼**로 보이게 했다.
         v73 은 알약의 볼에 `.off`(빨간 볼을 회색으로 죽인 클래스)를 붙여, 아침 등원 카드에서 켜기 전 볼만
@@ -2683,6 +2695,54 @@ html.v73a3-cheer .v73A3-grid{row-gap:8px}
 .v73T:not(.on) .tx{color:#C0392B}
 .v73T:not(.on):active{box-shadow:none}
 </style>
+<style id="v75css">
+/* ══════════════════════════════════════════════════════════════════════
+   v75 (2026-12-02) ② 왼쪽 위 1행 3등분 — `[☀️/🌙 할 일] [🔊 소리] [⚙️ 설정]` (확정 시안 A안)
+   · #hl 214px 안에 버튼 3개 + 간격 2개(4px씩) → 한 칸 68.7px, 높이 36px 그대로.
+   · 글자: `아침 할 일`은 칸 안쪽 폭(58.7px)에 안 들어가 `할 일`로 줄였다(☀️·🌙 아이콘이 아침·저녁을 말한다).
+     아이콘↔글자 간격 4→3px, 버튼 안쪽 좌우 3→2px로 폭을 마저 확보했다. 글씨 크기 12.5px은 둘째 줄과 같다.
+   · 상태: 소리가 살아 있으면 흰 버튼 `🔊 소리`, 화면을 껐다 켜 오디오가 잠겼다고 감지되면
+     연주황 바탕 + `🔇` + 천천히 번지는 주황 고리(2.2초). 누르면 즉시 오디오를 깨우고 '딩동' 확인음 뒤
+     0.9초 노란 빛으로 "켜졌다"를 알리고 흰 버튼으로 돌아온다(글자 폭이 같아 줄이 흔들리지 않는다).
+   ══════════════════════════════════════════════════════════════════════ */
+.hl-top{gap:4px}
+.hl-top .dex-btn{gap:3px;padding:4px 2px;letter-spacing:-.45px}
+.hl-top .dex-btn .dt{white-space:nowrap;letter-spacing:-.45px}
+
+/* 소리 버튼 — 세 칸 가운데 */
+#btn-snd{position:relative;background:#fff}
+
+/* 잠김(소리 꺼짐) — 흰 버튼과 확실히 다르게, 게임풍 톤은 유지 */
+#btn-snd.off{background:linear-gradient(180deg,#FFF6E4 0%,#FFE2B0 100%);border-color:#A8530A;
+  box-shadow:0 4px 0 rgba(168,83,10,.30),0 0 0 1px rgba(240,138,44,.60);
+  animation:v75ring 2.2s ease-in-out infinite}
+#btn-snd.off .dt{color:#9C4C05}
+@keyframes v75ring{
+  0%  {box-shadow:0 4px 0 rgba(168,83,10,.30),0 0 0 1px rgba(240,138,44,.65),0 0 0 1px rgba(240,138,44,0)}
+  60% {box-shadow:0 4px 0 rgba(168,83,10,.30),0 0 0 1px rgba(240,138,44,.55),0 0 0 7px rgba(240,138,44,0)}
+  100%{box-shadow:0 4px 0 rgba(168,83,10,.30),0 0 0 1px rgba(240,138,44,.60),0 0 0 1px rgba(240,138,44,0)}}
+/* 방금 눌러 켜짐 — 0.9초 노란 빛 (문구·폭 변화 없음) */
+#btn-snd.on{background:var(--yellow-l);border-color:var(--ink);
+  box-shadow:0 4px 0 rgba(34,43,56,.20),inset 0 0 0 2px #FFE07A}
+@media (prefers-reduced-motion:reduce){#btn-snd.off{animation:none}}
+
+/* ── ① 샤워타올 확인 팝업 — 100 EXP 확인 창(65)·설정(50)보다 위, 포획 연출(60)과 같은 높이 ── */
+#modal-towelask{z-index:66}
+#modal-towelask .ta-modal{width:min(90vw,430px);max-width:min(90vw,430px);padding:14px 22px 18px;border-radius:26px;
+  background:linear-gradient(180deg,#FFFFFF 0%,#F1F9FF 100%)}
+.ta-stage{position:relative;height:150px;display:flex;align-items:center;justify-content:center}
+.ta-img{height:146px;width:146px;object-fit:contain;background:#fff;border:3px solid var(--ink);
+  border-radius:16px;box-shadow:0 3px 0 rgba(34,43,56,.18)}
+  /* 그림이 흰 바탕 사각형이라 그냥 두면 상자처럼 보인다 → 앱의 카드와 같은 3px 테두리·모서리로 감싸
+     '작은 그림 카드'로 보이게 한다. */
+#modal-towelask h2{font-size:27px;line-height:1.22;letter-spacing:-.9px;color:#1D7CB0;font-weight:900;margin:6px 0 0}
+.ta-sub{font-size:14.5px;line-height:1.5;font-weight:800;color:var(--ink-soft);margin:7px 0 0}
+.ta-sub b{color:var(--ink);background:var(--yellow-l);border-radius:7px;padding:0 4px}
+@media (max-height:700px){                      /* 1024×768처럼 낮은 화면에서도 넘치지 않게 */
+  .ta-stage{height:118px}.ta-img{height:112px;width:112px}
+  #modal-towelask h2{font-size:24px}.ta-sub{font-size:13.5px}
+}
+</style>
 </head>
 <body>
 <div id="sky"><span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span><span class="cloud c4"></span></div>
@@ -2692,10 +2752,11 @@ html.v73a3-cheer .v73A3-grid{row-gap:8px}
 
 <div id="app">
   <header>
-    <!-- 좌: ☀️ 등원준비·⚙️ 설정 / 도감·센터 / 오늘 목표 — 세 줄 폭이 같다 -->
+    <!-- 좌: ☀️ 할 일·🔊 소리·⚙️ 설정(3등분, v75) / 도감·센터 / 오늘 목표 — 세 줄 폭이 같다 -->
     <div id="hl">
       <div class="hl-top">
-        <button class="dex-btn" id="tab-dash" type="button" title="오늘의 루틴 화면으로"><span class="dt">☀️ 등원준비</span></button>
+        <button class="dex-btn" id="tab-dash" type="button" title="오늘의 루틴 화면으로"><span class="dt">☀️ 할 일</span></button>
+        <button class="dex-btn" id="btn-snd" type="button" title="소리 켜짐 — 눌러서 다시 확인" aria-label="소리 켜짐 — 눌러서 다시 확인"><span class="dt">🔊 소리</span></button>
         <button class="dex-btn" id="btn-set" type="button" title="보호자용 설정 열기"><span class="dt">⚙️ 설정</span></button>
       </div>
       <div class="hl-top">
@@ -2928,6 +2989,25 @@ html.v73a3-cheer .v73A3-grid{row-gap:8px}
     <div class="ca-btns">
       <button type="button" class="ca-btn ca-no" id="ca-no">아직이야</button>
       <button type="button" class="ca-btn ca-yes" id="ca-yes">응! 잡을래!</button>
+    </div>
+  </div>
+</div>
+
+<!-- 🧺 v75: 저녁 `샤워하기` — 완료 전에 "샤워타올은 정리했니?"
+     타이머 `⏹ 끝`을 누르거나 카드를 눌러 완료하려는 순간 바로 완료하지 않고 이 창이 먼저 뜬다.
+     `아직이야` → 창만 닫히고 아무것도 바뀌지 않는다(타이머는 돌던 그대로).
+     `응`     → 그제야 샤워하기가 완료된다(+10 EXP · 타이머 종료 · 샤워 음원 정지).
+     바깥 배경·ESC로는 닫히지 않고 아래 두 버튼으로만 넘어간다. -->
+<div id="modal-towelask" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ta-title" aria-describedby="ta-sub">
+  <div class="modal ta-modal">
+    <div class="ta-stage">
+      <img class="ta-img" src="assets/eve-shower.png?v=20" alt="샤워하고 수건을 든 아이">
+    </div>
+    <h2 id="ta-title">샤워타올은 정리했니?</h2>
+    <p class="ta-sub" id="ta-sub">샤워타올을 잘 널었으면 <b>응</b>을 눌러 줘.</p>
+    <div class="ca-btns">
+      <button type="button" class="ca-btn ca-no" id="ta-no">아직이야</button>
+      <button type="button" class="ca-btn ca-yes" id="ta-yes">응</button>
     </div>
   </div>
 </div>
@@ -4861,11 +4941,13 @@ function tickTimer(){
 /* ================= 화면 모드 전환 ================= */
 function syncModeChrome(){
   document.body.classList.toggle('eve',curMode==='pm');
-  /* 헤더의 ☀️ 등원준비(대시보드) 버튼 — 지금 화면 모드에 맞는 이름 */
+  /* 헤더의 ☀️/🌙 할 일(대시보드) 버튼 — 지금 화면 모드에 맞는 이름.
+     v75: 3등분(68.7px) 칸에 한 줄로 들어가게 `아침 할 일`/`저녁 할 일` → `할 일` 로 줄였다.
+     아침·저녁은 ☀️·🌙 아이콘이 이미 말해 준다. */
   const back=document.getElementById('tab-dash');
   if(back){
     const tx=back.querySelector('.dt')||back;
-    tx.textContent=curMode==='pm'?'🌙 저녁 할 일':'☀️ 아침 할 일';
+    tx.textContent=curMode==='pm'?'🌙 할 일':'☀️ 할 일';
   }
   /* v67: 진행 바 오른쪽 버튼 — 아침엔 ☀️ 오늘 하루(브리핑), 저녁엔 🌙 내일 하루(내일 미리보기) */
   const mb=document.getElementById('btn-brief-main');
@@ -11179,6 +11261,211 @@ scheduleSongTick();
   setInterval(function(){ if(on)paint(); },1000);
 })();
 
+</script>
+<script>
+/* ══════════════════════════════════════════════════════════════════════════
+   v75 — ① 샤워타올 확인 팝업 · ② 왼쪽 위 3등분 소리 버튼
+   ══════════════════════════════════════════════════════════════════════════ */
+(function(){
+  'use strict';
+  document.documentElement.classList.add('v75');           /* 버전 표기 */
+
+  /* ══════════ ① 저녁 `샤워하기` — "샤워타올은 정리했니?" ══════════
+     완료로 넘어가는 두 길만 가로채서 한 번 더 묻는다:
+       · 카드를 눌러 완료하려는 순간      → toggleTask('eve_shower')
+       · 타이머 `⏹ 끝`을 누르는 순간     → timerAct('eve_shower','end')
+     보호자 설정의 `인정`(grantMissedTask)은 이 함수를 거치지 않으므로 팝업 없이 그대로 인정된다.
+     `아직이야` → 창만 닫고 아무 상태도 바꾸지 않는다(돌던 타이머는 계속 돈다).
+     `응`     → `⏹ 끝`이면 타이머를 끝내고, 그다음 샤워하기를 완료한다(+EXP·음원 정지·루틴 완료 연출). */
+  let pending=null;                /* {kind:'card'|'end'} — 팝업이 열려 있는 동안의 요청 */
+  let bypass=false;                /* '응'으로 원래 동작을 부를 때는 다시 묻지 않는다 */
+  const box=document.getElementById('modal-towelask');
+  const btnYes=document.getElementById('ta-yes');
+  const btnNo=document.getElementById('ta-no');
+
+  function needAsk(k,kind){
+    if(bypass)return false;
+    if(k!=='eve_shower')return false;
+    try{ if(!isEveMode())return false; }catch(e){ return false; }
+    try{ if(stateFor(k).tasks[k])return false; }catch(e){}   /* 이미 완료된 카드는 그냥 해제 */
+    try{ if(timerLocked(k))return false; }catch(e){}         /* 시간 끝 잠금은 원래 잠금 안내가 말한다 */
+    return true;
+  }
+  function openAsk(kind){
+    if(!box)return false;
+    if(!box.classList.contains('hidden'))return true;         /* 이미 떠 있으면 그대로 둔다 */
+    pending={kind:kind};
+    box.classList.remove('hidden');
+    try{ if(btnYes&&btnYes.focus)btnYes.focus({preventScroll:true}); }catch(e){}
+    try{ aLog('towel ask open ('+kind+')'); }catch(e){}
+    return true;
+  }
+  function closeAsk(){
+    if(box)box.classList.add('hidden');
+  }
+
+  if(typeof window.toggleTask==='function'){
+    const raw=window.toggleTask;
+    window.toggleTask=function(k){
+      if(needAsk(k,'card')&&openAsk('card'))return;
+      return raw.apply(this,arguments);
+    };
+  }
+  if(typeof window.timerAct==='function'){
+    const raw=window.timerAct;
+    window.timerAct=function(k,act){
+      if(k==='eve_shower'&&act==='end'&&needAsk(k,'end')&&openAsk('end'))return;
+      return raw.apply(this,arguments);
+    };
+  }
+
+  function towelYes(){
+    const p=pending;
+    pending=null;
+    closeAsk();
+    if(!p)return;
+    let eveNow=true;
+    try{ eveNow=isEveMode(); }catch(e){}
+    if(!eveNow)return;                       /* 창이 떠 있는 사이 아침 화면으로 넘어갔으면 아무것도 하지 않는다 */
+    bypass=true;
+    try{
+      if(p.kind==='end'&&typeof window.timerAct==='function')window.timerAct('eve_shower','end');
+      if(typeof window.toggleTask==='function')window.toggleTask('eve_shower');
+    }catch(e){}finally{bypass=false;}
+    try{ aLog('towel ask yes → 샤워하기 완료'); }catch(e){}
+  }
+  function towelNo(){
+    if(!pending){closeAsk();return;}
+    pending=null;
+    closeAsk();
+    try{ toast('아직이야! 샤워타올을 정리하고 다시 눌러 줘'); }catch(e){}
+    try{ aLog('towel ask no → 그대로'); }catch(e){}
+  }
+  if(btnYes)btnYes.addEventListener('click',towelYes);
+  if(btnNo)btnNo.addEventListener('click',towelNo);
+  /* 바깥 배경·ESC로는 닫지 않는다 — 아이가 실수로 넘기지 않게(포획 확인 창과 같은 규칙) */
+  if(box)box.addEventListener('click',e=>{if(e.target===box)e.stopPropagation();});
+
+  /* ══════════ ② 왼쪽 위 `[☀️/🌙 할 일] [🔊 소리] [⚙️ 설정]` ══════════ */
+  const snd=document.getElementById('btn-snd');
+  if(!snd){return;}
+  const sndDt=snd.querySelector('.dt');
+  let flashT=null;
+  /* off=true 연주황 + `🔇 소리` + 번지는 고리 · flash=true 방금 켜짐(0.9초 노란 빛) */
+  function paintSound(off,flash){
+    snd.classList.toggle('off',!!off);
+    if(flash!==undefined){
+      snd.classList.toggle('on',!!flash);
+      if(flashT){clearTimeout(flashT);flashT=null;}
+      if(flash)flashT=setTimeout(()=>{snd.classList.remove('on');flashT=null;},900);
+    }
+    const em=off?'🔇':'🔊',tx=em+' 소리';
+    if(sndDt&&sndDt.textContent!==tx)sndDt.textContent=tx;
+    snd.title=off?'소리가 잠겨 있어요 — 눌러서 켜기':'소리 켜짐 — 눌러서 다시 확인';
+    snd.setAttribute('aria-label',off?'소리 꺼짐 — 눌러서 소리 켜기':'소리 켜짐 — 눌러서 다시 확인');
+    snd.setAttribute('aria-pressed',off?'false':'true');
+  }
+
+  /* '딩동' — Web Audio 가 살아 있으면 두 음(880→1174.7Hz)을 그 자리에서,
+     잠겨 있으면 미리 만들어 둔 WAV를 <audio>로 올린다(제스처 안이라 확실히 울린다). */
+  let wavUrl75=null,sndEl75=null;
+  function wav75(){
+    if(wavUrl75)return wavUrl75;
+    const sr=44100,dur=.62,n=Math.round(sr*dur),buf=new Float32Array(n);
+    const notes=[[880,0,.17],[1174.66,.17,.34]];
+    for(let i=0;i<n;i++){
+      const t=i/sr;let v=0;
+      for(let k=0;k<notes.length;k++){
+        const f=notes[k][0],t0=notes[k][1],ln=notes[k][2];
+        if(t<t0||t>=t0+ln)continue;
+        const u=(t-t0)/ln,env=Math.min(1,u/.012)*Math.pow(1-u,2.4);
+        v+=Math.sin(2*Math.PI*f*(t-t0))*env+0.22*Math.sin(4*Math.PI*f*(t-t0))*env;
+      }
+      buf[i]=Math.max(-1,Math.min(1,v*.62));
+    }
+    const bytes=new Uint8Array(44+n*2),dv=new DataView(bytes.buffer);
+    const ws=(o,s)=>{for(let i=0;i<s.length;i++)bytes[o+i]=s.charCodeAt(i);};
+    ws(0,'RIFF');dv.setUint32(4,36+n*2,true);ws(8,'WAVEfmt ');
+    dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+    dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);
+    ws(36,'data');dv.setUint32(40,n*2,true);
+    for(let i=0;i<n;i++)dv.setInt16(44+i*2,Math.round(buf[i]*32767),true);
+    let bin='';const CH=0x8000;
+    for(let i=0;i<bytes.length;i+=CH)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));
+    wavUrl75='data:audio/wav;base64,'+btoa(bin);
+    return wavUrl75;
+  }
+  function ping75(){
+    let ok=false,how='-';
+    try{
+      if(AC&&acState(AC)==='running'){
+        const t=AC.currentTime;
+        [[880,0],[1174.66,.17]].forEach(function(nf){
+          const o=AC.createOscillator(),g=AC.createGain();
+          o.type='triangle';o.frequency.value=nf[0];
+          o.connect(g);g.connect(AC.destination);
+          const t0=t+nf[1];
+          g.gain.setValueAtTime(0.0001,t0);
+          g.gain.linearRampToValueAtTime(.26,t0+.015);
+          g.gain.exponentialRampToValueAtTime(.001,t0+(nf[1]?0.42:0.24));
+          o.start(t0);o.stop(t0+.5);
+        });
+        ok=true;how='WebAudio';
+      }
+    }catch(e){}
+    if(!ok){
+      try{
+        sndEl75=sndEl75||new Audio(wav75());
+        sndEl75.pause();sndEl75.currentTime=0;
+        const pr=sndEl75.play();
+        if(pr&&pr.catch)pr.catch(()=>{});
+        ok=true;how='audio';
+      }catch(e){}
+    }
+    try{ aLog('sound-btn tap → '+(ok?('ding '+how):'no ding')); }catch(e){}
+    return ok;
+  }
+  /* 누르면 한 번의 터치 안에서: 화면유지 영상 잠시 비켜 → (interrupted면) AC 재생성 → '딩동'
+     → 소리 설정 켜기 → resume → 유튜브·버저·화면유지 세션 다시 잡기 */
+  function soundTap(){
+    try{ holdWakeForAudio(1600); }catch(e){}
+    try{ if(!AC||acState(AC)==='interrupted')acRebuild('소리 버튼'); }catch(e){}
+    try{ soundUnlocked=true;S.settings.sound=true;save();updateSoundBtn(); }catch(e){}
+    const ok=ping75();
+    try{ acResume(); }catch(e){}
+    try{ primeForGesture(); }catch(e){}
+    try{ wakeOnGesture(); }catch(e){}
+    paintSound(false,true);                    /* 방금 켜짐 — 0.9초 노란 빛 */
+    try{
+      acRunningWithin(600).then(function(run){
+        if(!run){ try{ acRebuild('소리 버튼 · resume 실패'); }catch(e){} }
+        if(!run&&!ok)paintSound(true,undefined);  /* 딩동도 안 울렸으면 계속 잠김으로 */
+      },function(){});
+    }catch(e){}
+  }
+  snd.addEventListener('click',soundTap);
+
+  /* 화면을 껐다 켠 뒤에만 검사한다 — 앱을 처음 켰을 때(아직 아무것도 안 눌렀을 때)는 흰 버튼 그대로. */
+  let everHidden75=false;
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden'){everHidden75=true;return;}
+    if(!everHidden75)return;
+    setTimeout(function(){
+      let locked=false;
+      try{ locked=!AC||acState(AC)!=='running'; }catch(e){}
+      paintSound(locked,false);
+    },520);
+  });
+  /* 다른 곳을 눌러 오디오가 살아났으면 잠김 표시를 조용히 흰 버튼으로 되돌린다 */
+  document.addEventListener('pointerdown',function(){
+    if(!snd.classList.contains('off'))return;
+    setTimeout(function(){
+      try{ if(AC&&acState(AC)==='running'&&!snd.classList.contains('on'))paintSound(false,false); }catch(e){}
+    },900);
+  },{passive:true});
+
+  paintSound(false,false);
+})();
 </script>
 </body>
 </html>
