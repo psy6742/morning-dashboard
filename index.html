@@ -1,4 +1,18 @@
 <!doctype html>
+<!-- v76 (2026-12-16): ☁️ **구글 드라이브 날짜별 백업**(서연 님 요청 — 통합 Apps Script `app:'morning'`).
+     ⚙️ 설정 → ⚙️ 시스템의 Cloudflare 카드 아래에 `☁️ 구글 드라이브 날짜별 백업 (날짜마다 1개 · 덮어쓰기 잠금)` 카드를
+     더했다 — 입력 `웹 앱 URL(…/exec)`·`백업 코드`, 버튼 `연결 확인`·`지금 드라이브 백업`·`☁️ 드라이브 날짜별 복원`.
+     ① 올리기: `POST`(`Content-Type: text/plain;charset=utf-8`) `{action:'drive_save', code, app:'morning', kind:'daily',
+        expectedRev, summary, payload}` — payload는 `.json` 백업과 같은 `buildBackup()`이라 복원도 `parseBackup`/`applyBackup`
+        한 길이다. 그날 파일(`morning-backup-YYYY-MM-DD.json`)은 같은 날 올리면 덮어쓴다.
+     ② 타이밍은 v71 Cloudflare와 같다 — 정오(12:00)·자정(00:00) 슬롯 + 보호자가 설정을 바꾸거나 포켓몬을 새로 잡았을 때(6초 디바운스).
+        아이가 할 일 완료만 누른 저장은 내용 서명(`cbSig`)이 그대로라 올리지 않는다.
+     ③ 덮어쓰기 잠금: 마지막으로 안 `rev`를 `expectedRev`로 보내고, 드라이브에 더 새 백업이 있으면 서버 `conflict` → 올리지 않고
+        `☁️ 덮어쓰기를 막았어요` 창(최신본 시각·파일명·요약 + `드라이브 최신본 받아오기`).
+     ④ `☁️ 드라이브 날짜별 복원`: `drive_list`(날짜·종류·파일명·크기·시각) → 고르면 **먼저 지금 이 기기 기록을 `kind:'safety'`(복원 전 사본)로 저장**하고
+        그다음 `drive_load` → `applyBackup`. 사본을 남기지 못하면 복원을 멈춘다.
+     ⑤ URL·코드는 `S.settings`가 아닌 기기 저장소의 별도 키(`morningDashboard.googleDriveBackup.v1`)에만 둔다 — 공개 저장소·백업 payload에 코드가 새지 않게.
+        기존 `localStorage`·Cloudflare KV 백업·`.json` 내보내기/불러오기는 그대로 두었다(2중·3중 백업). -->
 <!-- v75 (2026-12-02): 두 가지 — ① 🧺 **저녁 `샤워하기` 완료 전 '샤워타올은 정리했니?' 확인 팝업** ·
      ② 🔊 **왼쪽 위 1행 3등분(`☀️/🌙 할 일` · `🔊 소리` · `⚙️ 설정`)**(확정 시안 A안).
      ① 저녁 루틴 `샤워하기`에서 타이머 `⏹ 끝`을 누르거나 카드를 눌러 완료하려는 순간, 곧바로 완료하지 않고
@@ -2743,6 +2757,32 @@ html.v73a3-cheer .v73A3-grid{row-gap:8px}
   #modal-towelask h2{font-size:24px}.ta-sub{font-size:13.5px}
 }
 </style>
+<style id="v76css">
+/* ══════════════════════════════════════════════════════════════════════
+   v76 (2026-12-16) ☁️ 구글 드라이브 날짜별 백업 — 설정 카드 + 날짜별 복원 창
+   설정 카드는 기존 ⚙️ 시스템 탭의 카드와 같은 모양(#F1F7FF · 2px #CBDDF2 · radius 12px)을 쓴다.
+   복원 창은 아이패드 가로(1180)·세로(1024) 어느 쪽에서도 92vw 안에서 넘치지 않게 한다.
+   ══════════════════════════════════════════════════════════════════════ */
+#modal-gdlist,#modal-gdconf{z-index:68}
+#modal-gdlist .gd-modal,#modal-gdconf .gd-modal{width:min(92vw,560px);max-width:min(92vw,560px);
+  max-height:86vh;display:flex;flex-direction:column;border-radius:22px;padding:14px 18px 16px}
+.gd-modal h2{font-size:21px;line-height:1.24;letter-spacing:-.7px;color:#1D7CB0;font-weight:900;margin:0}
+.gd-sub{font-size:12.5px;line-height:1.5;font-weight:800;color:var(--ink-soft);margin:6px 0 0;word-break:keep-all}
+.gd-sub b{color:var(--ink);background:var(--yellow-l);border-radius:7px;padding:0 4px}
+.gd-list{margin-top:8px;flex:1;min-height:74px;overflow:auto;border-top:2px dashed #DCE7F5;overscroll-behavior:contain}
+.gd-row{display:flex;align-items:center;gap:8px;width:100%;font-family:inherit;text-align:left;
+  background:#fff;border:0;border-bottom:2px dashed #DCE7F5;padding:8px 4px;cursor:pointer}
+.gd-row:active{background:#F2F8FF}
+.gd-row[disabled]{opacity:.5}
+.gd-date{flex:0 0 auto;min-width:86px;font-size:13px;font-weight:900;color:var(--ink);white-space:nowrap}
+.gd-kind{flex:0 0 auto;font-size:10.5px;font-weight:900;border-radius:8px;padding:2px 6px;
+  border:2px solid #CBDDF2;background:#F1F7FF;color:#1d5cad}
+.gd-kind.safety{background:#FFF6E8;border-color:#F1D9AE;color:#8A5A12}
+.gd-name{flex:1;min-width:0;font-size:11.5px;font-weight:800;color:var(--ink-soft);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gd-meta{flex:0 0 auto;font-size:11px;font-weight:800;color:var(--ink-soft);white-space:nowrap}
+#gd-state{word-break:keep-all}
+</style>
 </head>
 <body>
 <div id="sky"><span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span><span class="cloud c4"></span></div>
@@ -3296,6 +3336,20 @@ html.v73a3-cheer .v73A3-grid{row-gap:8px}
       </div>
       <div class="set-sub" id="cb-state" style="margin-top:5px">아직 클라우드에 백업한 적이 없어요</div>
       <div id="cb-slots" style="margin-top:4px"></div>
+    </div>
+    <div class="set-row" id="gd-card" style="flex-direction:column;align-items:stretch;background:#F1F7FF;border:2px solid #CBDDF2;border-radius:12px;padding:8px 10px;margin:2px 0 4px">
+      <span>☁️ 구글 드라이브 날짜별 백업 <b style="font-size:12px;color:#1d5cad">· 날짜마다 1개 · 덮어쓰기 잠금</b></span>
+      <span class="set-sub">정오·자정과 보호자 설정·포켓몬이 바뀔 때 구글 드라이브 <b>피클_앱_백업/등원대시보드</b>에 그날 파일을 남겨요. 아이가 할 일 완료만 누른 것으로는 덮어쓰지 않고, 다른 기기가 더 새로 백업했으면 멈춰요. URL·코드는 이 기기에만 저장돼요.</span>
+      <div class="vac-row" style="margin-top:6px">
+        <input type="url" id="set-gd-url" class="set-date" style="flex:1;min-width:180px" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" autocomplete="off" spellcheck="false" aria-label="구글 드라이브 백업 웹 앱 주소">
+        <input type="password" id="set-gd-code" class="set-date" style="flex:0 0 150px" placeholder="백업 코드" autocomplete="new-password" spellcheck="false" aria-label="구글 드라이브 백업 코드">
+      </div>
+      <div class="set-inc" style="margin-top:6px">
+        <button class="set-btn sb-backup" id="btn-gd-check" type="button">연결 확인</button>
+        <button class="set-btn sb-backup" id="btn-gd-now" type="button">지금 드라이브 백업</button>
+        <button class="set-btn sb-backup" id="btn-gd-restore" type="button">☁️ 드라이브 날짜별 복원</button>
+      </div>
+      <div class="set-sub" id="gd-state" style="margin-top:5px">웹 앱 URL과 백업 코드를 넣으면 날짜별로 드라이브에 쌓여요</div>
     </div>
     <div class="set-row" style="flex-direction:column;align-items:stretch;background:#FFF7F3;border:2px solid #F3D9CB;border-radius:12px;padding:8px 10px;margin:2px 0 0">
       <span>🧪 테스트 · 초기화 <b style="font-size:12px;color:#A63D12">· 보호자용</b></span>
@@ -11465,6 +11519,485 @@ scheduleSongTick();
   },{passive:true});
 
   paintSound(false,false);
+})();
+</script>
+
+<!-- ☁️ v76: 구글 드라이브 날짜별 복원 — 드라이브에 쌓인 날짜별 파일을 골라 되돌린다.
+     고르면 먼저 지금 이 기기 기록을 'kind: safety'(복원 전 사본)로 드라이브에 남기고,
+     그다음 고른 파일을 받아 .json 백업과 같은 parseBackup/applyBackup 으로 되살린다. -->
+<div id="modal-gdlist" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gdl-title">
+  <div class="modal gd-modal">
+    <h2 id="gdl-title">☁️ 드라이브 날짜별 복원</h2>
+    <p class="gd-sub">드라이브에 쌓인 날짜별 백업에서 골라요. 복원하기 전에 지금 이 기기 기록을 <b>복원 전 사본</b>으로 드라이브에 먼저 저장합니다.</p>
+    <div id="gd-list" class="gd-list"><div class="set-sub" style="padding:10px 2px">목록을 불러오는 중…</div></div>
+    <div class="ca-btns" style="margin-top:12px"><button type="button" class="ca-btn ca-no" id="gdl-close">닫기</button></div>
+  </div>
+</div>
+
+<!-- ☁️ v76: 덮어쓰기 잠금 — 다른 기기가 더 새로 백업했을 때 올리지 않고 멈춘다는 안내 -->
+<div id="modal-gdconf" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gdc-title">
+  <div class="modal gd-modal">
+    <h2 id="gdc-title">☁️ 덮어쓰기를 막았어요</h2>
+    <p class="gd-sub" id="gdc-sub"></p>
+    <div class="ca-btns" style="margin-top:12px">
+      <button type="button" class="ca-btn ca-no" id="gdc-close">닫기</button>
+      <button type="button" class="ca-btn ca-yes" id="gdc-pull">드라이브 최신본 받아오기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════════════════
+   v76 — ☁️ 구글 드라이브 날짜별 백업 (통합 Apps Script · app:'morning')
+
+   · 정오(12:00)·자정(00:00) 슬롯마다, 그리고 보호자가 설정을 바꾸거나 포켓몬을 새로 잡았을 때
+     구글 드라이브 `피클_앱_백업/등원대시보드` 에 그날 파일(morning-backup-YYYY-MM-DD.json)을 남긴다.
+     아이가 완료 버튼만 눌러 생긴 저장은 내용 서명(cbSig)이 그대로라 올리지 않는다 — v71 Cloudflare와 같은 규칙.
+   · 웹 앱 URL·백업 코드는 기기 저장소의 별도 키(morningDashboard.googleDriveBackup.v1)에만 둔다.
+     백업 payload(buildBackup)에는 싣지 않는다 — 공개 저장소·공유 백업에 코드가 새지 않게.
+   · 덮어쓰기 잠금: 올릴 때 마지막으로 안 rev(expectedRev)를 함께 보내고, 드라이브에 더 새 백업이 있으면
+     서버가 conflict 로 막는다. 그때는 올리지 않고 안내 창을 띄운다.
+   · 날짜 골라 복원: 고른 파일을 받기 전에 지금 이 기기 기록을 kind:'safety'(복원 전 사본)로 먼저 남기고,
+     고른 파일을 받아 .json 백업과 같은 parseBackup/applyBackup 으로 되살린다.
+   ══════════════════════════════════════════════════════════════════════════ */
+(function(){
+'use strict';
+
+document.documentElement.classList.add('v76');           /* 버전 표기 */
+
+var GD_KEY='morningDashboard.googleDriveBackup.v1';
+var GD_APP='morning';
+var GD_FOLDER_LABEL='등원대시보드';
+var GD_DELAY=6000;            /* 설정·도감이 바뀐 뒤 6초 뒤 한 번 (v71 Cloudflare와 같은 박자) */
+
+var C=null, gdTimer=0, gdBusy=false, gdStatus='idle', gdErr='';
+
+/* ───────── 설정 (localStorage 별도 키) ───────── */
+function gdNormUrl(v){
+  var s=String(v==null?'':v).trim().replace(/\s+/g,'').replace(/[?#].*$/,'');
+  if(!s)return '';
+  if(!/^https?:\/\//i.test(s))s='https://'+s.replace(/^\/+/, '');
+  return s.replace(/\/+$/,'');
+}
+function cfg(){
+  if(C)return C;
+  var o=null;
+  try{o=JSON.parse(localStorage.getItem(GD_KEY)||'null');}catch(e){o=null;}
+  if(!o||typeof o!=='object')o={};
+  C={url:gdNormUrl(o.url),code:String(o.code||'').trim(),lastRev:Number(o.lastRev||0),
+     lastAt:String(o.lastAt||''),lastFileName:String(o.lastFileName||''),
+     slot:String(o.slot||''),sig:String(o.sig||'')};
+  return C;
+}
+function writeCfg(patch){
+  C=Object.assign({},cfg(),patch||{});
+  try{localStorage.setItem(GD_KEY,JSON.stringify(C));}catch(e){}
+  return C;
+}
+function gdReady(){var c=cfg();return !!(c.url&&c.code);}
+
+/* ───────── 주소·요청 ───────── */
+function baseUrl(){return cfg().url;}
+function getUrl(params){
+  var q=Object.assign({code:cfg().code},params||{});
+  return baseUrl()+'?'+Object.keys(q).map(function(k){
+    return encodeURIComponent(k)+'='+encodeURIComponent(q[k]);
+  }).join('&');
+}
+function errText(d){
+  var c=d&&d.error;
+  if(c==='unauthorized')return '백업 코드가 맞지 않습니다 (Apps Script의 BACKUP_CODE 확인)';
+  if(c==='unknown_action')return '웹 앱이 이 기능을 모릅니다 — 통합 백업 스크립트를 새로 배포해 주세요';
+  if(c==='invalid_json')return '그 백업 파일을 읽지 못했습니다';
+  if(c==='conflict')return '다른 기기에 더 최신 백업이 있어 덮어쓰기를 막았어요';
+  return '드라이브 백업 오류'+(c?' — '+c:'');
+}
+async function parseRes(res){
+  var raw=await res.text();
+  if(!res.ok){
+    if(/<html/i.test(raw))throw new Error('웹 앱이 HTML로 답했습니다 ('+res.status+') — 배포 주소·접근 권한(모든 사용자)을 확인해 주세요');
+    throw new Error('드라이브 백업 서버 오류 ('+res.status+')');
+  }
+  var data=null;
+  try{data=JSON.parse(raw);}catch(e){data=null;}
+  if(!data){
+    if(/<html/i.test(raw))throw new Error('웹 앱이 HTML로 답했습니다 — 배포 주소·접근 권한(모든 사용자)을 확인해 주세요');
+    throw new Error('웹 앱의 답을 읽지 못했습니다');
+  }
+  return data;
+}
+function niceErr(e){
+  var m=String((e&&e.message)||e||'');
+  if(/Failed to fetch|NetworkError|Load failed|ERR_/i.test(m))return '드라이브에 연결하지 못했습니다 — 인터넷과 웹 앱 주소를 확인해 주세요';
+  return m||'알 수 없는 오류';
+}
+async function getJSON(params){
+  if(!gdReady())throw new Error('웹 앱 URL과 백업 코드를 먼저 넣어 주세요.');
+  var res;
+  try{res=await fetch(getUrl(params),{method:'GET',cache:'no-store',redirect:'follow'});}
+  catch(e){throw new Error(niceErr(e));}
+  var d=await parseRes(res);
+  if(d.ok===false)throw new Error(errText(d));
+  return d;
+}
+async function postJSON(body){
+  if(!gdReady())throw new Error('웹 앱 URL과 백업 코드를 먼저 넣어 주세요.');
+  var res;
+  try{
+    res=await fetch(baseUrl(),{
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},   /* 프리플라이트(CORS preflight) 없이 JSON 본문 */
+      body:JSON.stringify(body),
+      redirect:'follow'
+    });
+  }catch(e){throw new Error(niceErr(e));}
+  return parseRes(res);
+}
+
+/* ───────── 화면 문구 ───────── */
+function settingsOpen(){
+  var sm=document.getElementById('modal-settings');
+  return !!(sm&&!sm.classList.contains('hidden'));
+}
+function fmtAt(ms){
+  var n=Number(ms||0);if(!n)return '';
+  var d=new Date(n),p=function(v){v=String(v);return v.length<2?'0'+v:v;};
+  return (d.getMonth()+1)+'/'+d.getDate()+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function setState(msg,bad){
+  var el=document.getElementById('gd-state');
+  if(!el)return;
+  el.textContent=msg;
+  el.style.color=bad?'#B4574A':(gdReady()?'#2F6B3A':'#5A6B84');
+  el.style.fontWeight='800';
+}
+function driveSummary(){
+  try{return cbSummary();}catch(e){return '';}
+}
+function stateText(){
+  var c=cfg();
+  if(!gdReady())return '웹 앱 URL과 백업 코드를 넣으면 날짜별로 드라이브에 쌓여요';
+  if(gdStatus==='error')return '드라이브 백업 오류 — '+(gdErr||'연결 확인 필요');
+  if(gdStatus==='pushing')return '드라이브에 저장하는 중…';
+  if(gdStatus==='loading')return '드라이브에서 받는 중…';
+  if(gdStatus==='conflict')return '덮어쓰기를 막았습니다 — 드라이브 최신본을 받아오세요';
+  if(!c.lastAt)return '☁️ 아직 드라이브에 백업한 적이 없어요 · ‘지금 드라이브 백업’을 눌러 보세요';
+  return '☁️ 마지막 드라이브 백업 '+fmtAt(Date.parse(c.lastAt))+(c.lastFileName?' · '+c.lastFileName:'');
+}
+function escG(t){
+  return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function bytesLabel(n){
+  var b=Number(n||0);if(!b)return '';
+  if(b<1024)return b+'B';
+  if(b<1024*1024)return Math.round(b/1024)+'KB';
+  return (Math.round(b/1024/1024*10)/10)+'MB';
+}
+
+/* ───────── 서버에 묻기 ───────── */
+async function health(){
+  return getJSON({action:'health'});
+}
+async function meta(){
+  var d=await getJSON({action:'drive_meta',app:GD_APP});
+  if(!d.exists)return {ok:true,exists:false,rev:0,savedAt:0,summary:'',fileName:''};
+  return d;
+}
+async function listFiles(){
+  var d=await getJSON({action:'drive_list',app:GD_APP});
+  return Array.isArray(d.items)?d.items:[];
+}
+async function loadFile(fileId){
+  var d=await getJSON({action:'drive_load',app:GD_APP,fileId:fileId||'latest'});
+  if(!d.exists)throw new Error('드라이브에 그 백업 파일이 없습니다');
+  if(!d.payload)throw new Error('그 백업 파일에 기록이 없습니다');
+  return d;
+}
+async function waitIdle(ms){
+  var t0=Date.now();
+  while(gdBusy&&Date.now()-t0<(ms||12000))await new Promise(function(r){setTimeout(r,150);});
+}
+
+/* ───────── 올리기 ───────── */
+function slotNow(){
+  var t=new Date();
+  return todayKey()+(t.getHours()>=12?'-12':'-00');
+}
+async function saveNow(kind,opts){
+  kind=kind||'daily';opts=opts||{};
+  if(!gdReady()){
+    if(opts.manual)throw new Error('웹 앱 URL과 백업 코드를 먼저 넣어 주세요.');
+    return null;
+  }
+  if(gdBusy){
+    if(kind==='safety'||opts.manual)await waitIdle();
+    if(gdBusy)return null;
+  }
+  gdBusy=true;
+  if(opts.manual){gdStatus='pushing';setState(stateText(),false);}
+  try{
+    var payload=buildBackup();
+    var body={action:'drive_save',code:cfg().code,app:GD_APP,kind:kind,
+      expectedRev:Number(cfg().lastRev||0),summary:driveSummary(),payload:payload};
+    var data=await postJSON(body);
+    if(data.ok===false&&data.error==='conflict'){
+      gdStatus='conflict';
+      setState(stateText(),true);
+      /* 자동(슬롯·보호자 변경) 백업이 아이 화면 위에 창을 띄우지는 않는다 — 보호자가 설정을 보고 있을 때만
+         창을 띄우고, 그 밖에는 상태 문구로만 알린다(다음에 ‘지금 드라이브 백업’을 누를 때 창으로 안내된다) */
+      if(!opts.silent||settingsOpen())showConflict(data.latestMeta||null);
+      return {ok:false,conflict:true,latestMeta:data.latestMeta||null};
+    }
+    if(data.ok===false)throw new Error(errText(data));
+    gdStatus='ok';gdErr='';
+    if(kind==='daily'){
+      writeCfg({lastRev:Number(data.rev||0),lastAt:new Date().toISOString(),
+        lastFileName:String(data.fileName||''),slot:slotNow(),sig:cbSig()});
+    }
+    setState(stateText(),false);
+    return data;
+  }catch(e){
+    gdStatus='error';gdErr=niceErr(e);
+    setState(stateText(),true);
+    if(opts.manual)throw new Error(gdErr);
+    return null;
+  }finally{gdBusy=false;}
+}
+
+/* ───────── 받아 반영하기 ───────── */
+async function applyRemote(d){
+  var r=parseBackup(d.payload);                 /* .json 백업과 같은 검사·복원 경로 */
+  applyBackup(r);
+  /* 복원한 내용을 곧바로 다시 올려 그날 파일을 덮어쓰지 않게, 지금 서명을 '올린 것'으로 맞춰 둔다 */
+  writeCfg({lastRev:Number(d.rev||0),lastAt:new Date().toISOString(),
+    lastFileName:String(d.fileName||''),slot:slotNow(),sig:cbSig()});
+  if(gdTimer){clearTimeout(gdTimer);gdTimer=0;}
+  gdStatus='ok';gdErr='';
+  setState(stateText(),false);
+  return r;
+}
+/** 드라이브 최신본을 받아 이 기기에 반영 — 받기 전에 지금 기록을 safety 사본으로 남긴다 */
+async function pullLatest(){
+  var safety=await saveNow('safety',{silent:true});
+  if(!safety||safety.ok!==true){
+    throw new Error('지금 이 기기 기록을 드라이브 사본으로 남기지 못해 받아오기를 멈췄습니다 — 연결을 확인해 주세요');
+  }
+  gdStatus='loading';setState(stateText(),false);
+  var d=await loadFile('latest');
+  var r=await applyRemote(d);
+  try{
+    var m=await meta();
+    if(Number(m.rev||0)>Number(cfg().lastRev||0))writeCfg({lastRev:Number(m.rev)});
+  }catch(e){/* 다음 백업에서 다시 맞춘다 */}
+  return {file:d,r:r};
+}
+/** 고른 백업으로 복원 — ① 지금 기록을 safety 로 먼저 저장 ② 고른 파일을 받아 반영 */
+async function restoreFrom(item){
+  var safety=await saveNow('safety',{silent:true});
+  if(!safety||safety.ok!==true){
+    throw new Error('지금 이 기기 기록을 드라이브 사본으로 남기지 못해 복원을 멈췄습니다 — 연결을 확인해 주세요');
+  }
+  gdStatus='loading';setState(stateText(),false);
+  var d=await loadFile(item.fileId);
+  var r=await applyRemote(d);
+  /* 복원한 파일은 옛 rev 일 수 있다 — 이 기기의 rev 를 드라이브 최신 rev 에 맞춰
+     다음 백업이 엉뚱한 '덮어쓰기 잠금'에 걸리지 않게 한다 */
+  try{
+    var m=await meta();
+    if(Number(m.rev||0)>Number(cfg().lastRev||0))writeCfg({lastRev:Number(m.rev)});
+  }catch(e){}
+  return {file:d,r:r};
+}
+
+/* ───────── 덮어쓰기 잠금 안내 ───────── */
+function showConflict(lm){
+  var box=document.getElementById('modal-gdconf');
+  if(!box)return;
+  var sub=document.getElementById('gdc-sub');
+  if(sub){
+    sub.innerHTML='다른 기기가 <b>더 최신 백업</b>을 드라이브에 올려 두어서, 이 기기 기록으로 덮어쓰지 않고 멈췄습니다.'
+      +'<br><br>드라이브 최신본 · '+escG(lm&&lm.savedAt?fmtAt(lm.savedAt):'시각 모름')
+      +(lm&&lm.fileName?'<br>'+escG(lm.fileName):'')
+      +(lm&&lm.summary?'<br>'+escG(lm.summary):'');
+  }
+  box.classList.remove('hidden');
+  toast('다른 기기에 더 최신 백업이 있어 덮어쓰기를 막았어요');
+}
+
+/* ───────── ☁️ 드라이브 날짜별 복원 ───────── */
+var KIND_LABEL={daily:'날짜별',safety:'복원 전 사본',catalog:'카탈로그'};
+function openRestore(){
+  if(!gdReady()){toast('설정에서 웹 앱 URL과 백업 코드를 먼저 넣어 주세요');return;}
+  var box=document.getElementById('modal-gdlist');
+  if(!box)return;
+  box.classList.remove('hidden');
+  var list=document.getElementById('gd-list');
+  if(!list)return;
+  list.innerHTML='<div class="set-sub" style="padding:10px 2px">드라이브 목록을 불러오는 중…</div>';
+  listFiles().then(function(items){
+    if(!items.length){
+      list.innerHTML='<div class="set-sub" style="padding:10px 2px">아직 드라이브에 백업이 없습니다 — ‘지금 드라이브 백업’을 먼저 눌러 주세요.</div>';
+      return;
+    }
+    list.innerHTML=items.map(function(it,i){
+      return '<button type="button" class="gd-row" data-i="'+i+'">'
+        +'<span class="gd-date">'+escG(it.date||'—')+'</span>'
+        +'<span class="gd-kind'+(it.kind==='safety'?' safety':'')+'">'+escG(KIND_LABEL[it.kind]||'날짜별')+'</span>'
+        +'<span class="gd-name">'+escG(it.name||'')+'</span>'
+        +'<span class="gd-meta">'+(it.size?escG(bytesLabel(it.size)):'')+(it.updatedAt?' · '+escG(fmtAt(it.updatedAt)):'')+'</span>'
+        +'</button>';
+    }).join('');
+    Array.prototype.forEach.call(list.querySelectorAll('[data-i]'),function(b){
+      b.onclick=async function(){
+        var it=items[Number(b.getAttribute('data-i'))];
+        if(!it)return;
+        var ok=confirm('☁️ '+(it.date||it.name)+' 드라이브 백업으로 이 기기를 되돌릴까요?'
+          +'\n\n· 드라이브 파일 · '+(it.name||'')
+          +'\n· 지금 이 기기 기록은 먼저 드라이브에 ‘복원 전 사본’으로 저장합니다.'
+          +'\n\n지금 기기의 도감·기록이 그 백업 내용으로 바뀝니다.');
+        if(!ok)return;
+        b.disabled=true;
+        try{
+          var out=await restoreFrom(it);
+          box.classList.add('hidden');
+          toast('☁️ 드라이브 백업으로 복원했어요 · 포켓몬 '+out.r.caught.length+'마리 · 기록 '+Object.keys(out.r.days||{}).length+'일');
+        }catch(e){
+          b.disabled=false;
+          gdStatus='error';gdErr=niceErr(e);
+          setState(stateText(),true);
+          toast('복원하지 못했어요 · '+niceErr(e));
+        }
+      };
+    });
+  }).catch(function(e){
+    list.innerHTML='<div class="set-sub" style="padding:10px 2px;color:#B4574A">목록을 불러오지 못했습니다 — '+escG(niceErr(e))+'</div>';
+  });
+}
+
+/* ───────── 자동 백업 (정오·자정 슬롯 + 보호자 변경) ───────── */
+async function maybeSlot(){
+  if(!gdReady()||gdBusy)return null;
+  var slot=slotNow();
+  if(String(cfg().slot||'')===slot)return null;
+  return saveNow('daily',{silent:true});
+}
+function watch(){
+  if(!gdReady())return;
+  if(Date.now()<Number(cbHoldUntil||0))return;          /* 아이가 완료를 누른 직후 저장은 건너뛴다 */
+  if(cbSig()===String(cfg().sig||''))return;
+  if(gdTimer)clearTimeout(gdTimer);
+  gdTimer=setTimeout(function(){gdTimer=0;auto();},GD_DELAY);
+}
+async function auto(){
+  if(!gdReady()||gdBusy)return null;
+  if(Date.now()<Number(cbHoldUntil||0))return null;
+  if(cbSig()===String(cfg().sig||''))return null;
+  return saveNow('daily',{silent:true});
+}
+
+/* ───────── 설정 화면 ───────── */
+function syncUI(){
+  var u=document.getElementById('set-gd-url'),c=document.getElementById('set-gd-code');
+  if(u)u.value=cfg().url;
+  if(c)c.value=cfg().code;
+  setState(stateText(),gdStatus==='error'||gdStatus==='conflict');
+}
+function readInputs(){
+  var u=document.getElementById('set-gd-url'),c=document.getElementById('set-gd-code');
+  var url=u?gdNormUrl(u.value):cfg().url;
+  var code=c?String(c.value||'').trim():cfg().code;
+  if(u&&u.value!==url)u.value=url;
+  writeCfg({url:url,code:code});
+  gdStatus='idle';gdErr='';
+  setState(stateText(),false);
+  return {url:url,code:code};
+}
+async function checkConn(){
+  readInputs();
+  if(!gdReady()){setState('웹 앱 URL과 백업 코드를 넣어 주세요',true);return;}
+  setState('연결 확인 중…',false);
+  try{
+    var h=await health();
+    if(Array.isArray(h.apps)&&h.apps.indexOf(GD_APP)<0){
+      throw new Error('웹 앱이 등원 대시보드를 모릅니다 — 통합 백업 스크립트를 새로 배포해 주세요');
+    }
+    var m=await meta();
+    var where=(h.folderName||'피클_앱_백업')+'/'+GD_FOLDER_LABEL;
+    if(m.exists){
+      if(m.fileName)writeCfg({lastFileName:String(m.fileName)});
+      setState('연결됨 · '+where+' · 최신 '+fmtAt(m.savedAt)+(m.summary?' · '+m.summary:''),false);
+    }else{
+      setState('연결됨 · '+where+' · 아직 백업 없음 — ‘지금 드라이브 백업’을 눌러 보세요',false);
+    }
+  }catch(e){
+    gdStatus='error';gdErr=niceErr(e);
+    setState('연결 실패 · '+gdErr,true);
+  }
+}
+
+/* ───────── 버튼 연결 ───────── */
+(function wire(){
+  var ck=document.getElementById('btn-gd-check');
+  var nw=document.getElementById('btn-gd-now');
+  var rs=document.getElementById('btn-gd-restore');
+  var u=document.getElementById('set-gd-url');
+  var c=document.getElementById('set-gd-code');
+  var closeL=document.getElementById('gdl-close');
+  var closeC=document.getElementById('gdc-close');
+  var pullC=document.getElementById('gdc-pull');
+  if(ck)ck.addEventListener('click',checkConn);
+  if(nw)nw.addEventListener('click',async function(){
+    readInputs();
+    if(!gdReady()){toast('웹 앱 URL과 백업 코드를 먼저 넣어 주세요');return;}
+    if(gdBusy){toast('조금 전에 백업했어요');return;}
+    if(gdTimer){clearTimeout(gdTimer);gdTimer=0;}
+    try{
+      var r=await saveNow('daily',{manual:true});
+      if(r&&r.ok!==false)toast('☁️ 구글 드라이브에 백업했어요 · '+driveSummary());
+    }catch(e){toast('드라이브 백업에 실패했어요 · '+niceErr(e));}
+  });
+  if(rs)rs.addEventListener('click',openRestore);
+  function keyed(el){
+    if(!el)return;
+    el.addEventListener('change',readInputs);
+    el.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();readInputs();}});
+  }
+  keyed(u);keyed(c);
+  if(closeL)closeL.addEventListener('click',function(){
+    var b=document.getElementById('modal-gdlist');if(b)b.classList.add('hidden');
+  });
+  if(closeC)closeC.addEventListener('click',function(){
+    var b=document.getElementById('modal-gdconf');if(b)b.classList.add('hidden');
+  });
+  if(pullC)pullC.addEventListener('click',async function(){
+    var b=document.getElementById('modal-gdconf');if(b)b.classList.add('hidden');
+    try{
+      var out=await pullLatest();
+      toast('☁️ 드라이브 최신 백업('+fmtAt(out.file.savedAt)+')을 받았어요 · 지금 기록은 사본으로 남겼어요');
+    }catch(e){toast(niceErr(e));}
+  });
+})();
+
+/* ───────── 기존 저장·설정 열기 흐름에 끼워 넣기 (앞 코드는 건드리지 않는다) ───────── */
+try{
+  var _gdSave=save;
+  save=function(){var r=_gdSave.apply(null,arguments);try{watch();}catch(e){}return r;};
+}catch(e){}
+try{
+  var _gdOpen=openSettingsNow;
+  openSettingsNow=function(){var r=_gdOpen.apply(null,arguments);try{syncUI();}catch(e){}return r;};
+}catch(e){}
+
+syncUI();
+setTimeout(function(){try{maybeSlot();}catch(e){}},2200);
+setInterval(function(){try{maybeSlot();}catch(e){}},60000);
+
+/* 확인용 (앱 동작에는 영향 없음) */
+window.__drive={ready:gdReady,cfg:cfg,state:function(){return {status:gdStatus,error:gdErr};},
+  check:checkConn,now:function(){return saveNow('daily',{manual:true});},
+  silent:function(){return saveNow('daily',{silent:true});},safety:function(){return saveNow('safety',{silent:true});},
+  list:listFiles,restore:restoreFrom,pull:pullLatest,watch:watch,slot:slotNow,touch:maybeSlot,sync:syncUI};
 })();
 </script>
 </body>
