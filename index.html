@@ -1,4 +1,13 @@
 <!doctype html>
+<!-- v77 (2026-12-20): ☁️ **덮어쓰기 잠금 팝업에 `이 기기 내용으로 올리기` 버튼 추가**(서연 님 요청 — 아이패드 한 대에서 rev 가 어긋나 자동 백업이 멈추던 문제).
+     ① `#modal-gdconf` 를 2행 세 버튼으로: `이 기기 내용으로 올리기`(노랑) · `드라이브 최신본 받아오기`(하늘) · `닫기`(회색).
+        본문에 드라이브 최신본(시각·rev·파일명·요약)과 이 기기 지금 기록(요약)을 나란히 보여 주고, 두 버튼이 하는 일을 한 줄씩 적는다.
+     ② `이 기기 내용으로 올리기`: ① `meta()` 로 드라이브의 지금 rev 를 읽어 ② 그 rev 를 `expectedRev`(forceRev)로
+        `saveNow('daily',{manual:true,forceRev:m.rev})` 에 보내 이 기기 기록을 올리고 `lastRev`·`lastAt`·`lastFileName`·`sig` 를 정상 갱신한다.
+        이 기기 `lastRev` 가 0 이거나 옛 값(2 등)으로 어긋나 있어도 이 한 번으로 풀려 다음 정오·자정 자동 백업이 정상 동작한다.
+     ③ `연결 확인`(checkConn)이 `meta()` 의 rev 를 상태 문구에 적고, 드라이브 rev 가 이 기기 lastRev 보다 크면 충돌 상태로 표시한다.
+        `지금 드라이브 백업` 은 누르면 먼저 `meta()` rev 를 확인해 그런 경우 세 버튼 팝업을 띄운다(서버 conflict 때도 같은 팝업).
+     ④ Cloudflare `☁️ 클라우드 자동 백업` 은 그대로 유지된다. -->
 <!-- v76 (2026-12-16): ☁️ **구글 드라이브 날짜별 백업**(서연 님 요청 — 통합 Apps Script `app:'morning'`).
      ⚙️ 설정 → ⚙️ 시스템의 Cloudflare 카드 아래에 `☁️ 구글 드라이브 날짜별 백업 (날짜마다 1개 · 덮어쓰기 잠금)` 카드를
      더했다 — 입력 `웹 앱 URL(…/exec)`·`백업 코드`, 버튼 `연결 확인`·`지금 드라이브 백업`·`☁️ 드라이브 날짜별 복원`.
@@ -2782,6 +2791,24 @@ html.v73a3-cheer .v73A3-grid{row-gap:8px}
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gd-meta{flex:0 0 auto;font-size:11px;font-weight:800;color:var(--ink-soft);white-space:nowrap}
 #gd-state{word-break:keep-all}
+</style>
+<style id="v77css">
+/* ══════════════════════════════════════════════════════════════════════
+   v77 (2026-12-20) ☁️ 덮어쓰기 잠금 팝업 — `이 기기 내용으로 올리기` 추가 (세 버튼 2행)
+   · 1행: 이 기기 내용으로 올리기 (노랑 · 이 기기의 최신 기록으로 올린다)
+   · 2행: 드라이브 최신본 받아오기 (하늘) · 닫기 (회색)
+   560px 창 안에서 1180·1024 모두 글자 잘림 없이 한 줄에 들어간다.
+   ══════════════════════════════════════════════════════════════════════ */
+#modal-gdconf .gdc-acts{display:flex;flex-direction:column;gap:9px;margin-top:13px}
+#modal-gdconf .gdc-acts .gdc-row{display:flex;gap:9px}
+#modal-gdconf .gdc-acts .ca-btn{font-size:17.5px;padding:11px 8px;letter-spacing:-.5px;white-space:nowrap}
+#modal-gdconf #gdc-force{flex:0 0 auto;width:100%;background:linear-gradient(180deg,#FFD75E,#F0A81E);color:#3D2F00}
+#modal-gdconf #gdc-pull{flex:1.55 1 0;background:#E3F0FD;color:#17527E}
+#modal-gdconf #gdc-close{flex:1 1 0;background:#EDF1F7;color:#41505F}
+#modal-gdconf .ca-btn[disabled]{opacity:.6}
+@media (max-height:700px){
+  #modal-gdconf .gdc-acts .ca-btn{font-size:16.5px;padding:9px 6px}
+}
 </style>
 </head>
 <body>
@@ -11534,21 +11561,25 @@ scheduleSongTick();
   </div>
 </div>
 
-<!-- ☁️ v76: 덮어쓰기 잠금 — 다른 기기가 더 새로 백업했을 때 올리지 않고 멈춘다는 안내 -->
+<!-- ☁️ v76/v77: 덮어쓰기 잠금 — 다른 기기가 더 새로 백업했을 때 올리지 않고 멈춘다는 안내
+     v77: `이 기기 내용으로 올리기` 를 더해 세 가지 길(이 기기 내용으로 올리기 · 드라이브 최신본 받아오기 · 닫기)을 2행으로 보여 준다 -->
 <div id="modal-gdconf" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gdc-title">
   <div class="modal gd-modal">
     <h2 id="gdc-title">☁️ 덮어쓰기를 막았어요</h2>
     <p class="gd-sub" id="gdc-sub"></p>
-    <div class="ca-btns" style="margin-top:12px">
-      <button type="button" class="ca-btn ca-no" id="gdc-close">닫기</button>
-      <button type="button" class="ca-btn ca-yes" id="gdc-pull">드라이브 최신본 받아오기</button>
+    <div class="ca-btns gdc-acts" style="margin-top:12px">
+      <button type="button" class="ca-btn ca-yes" id="gdc-force">이 기기 내용으로 올리기</button>
+      <div class="gdc-row">
+        <button type="button" class="ca-btn ca-no" id="gdc-pull">드라이브 최신본 받아오기</button>
+        <button type="button" class="ca-btn ca-no" id="gdc-close">닫기</button>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
 /* ══════════════════════════════════════════════════════════════════════════
-   v76 — ☁️ 구글 드라이브 날짜별 백업 (통합 Apps Script · app:'morning')
+   v76~v77 — ☁️ 구글 드라이브 날짜별 백업 (통합 Apps Script · app:'morning')
 
    · 정오(12:00)·자정(00:00) 슬롯마다, 그리고 보호자가 설정을 바꾸거나 포켓몬을 새로 잡았을 때
      구글 드라이브 `피클_앱_백업/등원대시보드` 에 그날 파일(morning-backup-YYYY-MM-DD.json)을 남긴다.
@@ -11557,6 +11588,8 @@ scheduleSongTick();
      백업 payload(buildBackup)에는 싣지 않는다 — 공개 저장소·공유 백업에 코드가 새지 않게.
    · 덮어쓰기 잠금: 올릴 때 마지막으로 안 rev(expectedRev)를 함께 보내고, 드라이브에 더 새 백업이 있으면
      서버가 conflict 로 막는다. 그때는 올리지 않고 안내 창을 띄운다.
+     v77: 안내 창의 `이 기기 내용으로 올리기` 는 meta() 로 읽은 드라이브 최신 rev 를 forceRev(expectedRev)로 보내
+     이 기기의 기록으로 올려 lastRev·lastAt·lastFileName·sig 를 정상 갱신하고 충돌 상태를 푼다.
    · 날짜 골라 복원: 고른 파일을 받기 전에 지금 이 기기 기록을 kind:'safety'(복원 전 사본)로 먼저 남기고,
      고른 파일을 받아 .json 백업과 같은 parseBackup/applyBackup 으로 되살린다.
    ══════════════════════════════════════════════════════════════════════════ */
@@ -11564,6 +11597,7 @@ scheduleSongTick();
 'use strict';
 
 document.documentElement.classList.add('v76');           /* 버전 표기 */
+document.documentElement.classList.add('v77');           /* 버전 표기 — 충돌 팝업에 `이 기기 내용으로 올리기` */
 
 var GD_KEY='morningDashboard.googleDriveBackup.v1';
 var GD_APP='morning';
@@ -11680,7 +11714,7 @@ function stateText(){
   if(gdStatus==='error')return '드라이브 백업 오류 — '+(gdErr||'연결 확인 필요');
   if(gdStatus==='pushing')return '드라이브에 저장하는 중…';
   if(gdStatus==='loading')return '드라이브에서 받는 중…';
-  if(gdStatus==='conflict')return '덮어쓰기를 막았습니다 — 드라이브 최신본을 받아오세요';
+  if(gdStatus==='conflict')return '덮어쓰기를 막았습니다 — ‘지금 드라이브 백업’을 누르면 이 기기 내용으로 올리거나 드라이브 최신본을 받아올 수 있어요';
   if(!c.lastAt)return '☁️ 아직 드라이브에 백업한 적이 없어요 · ‘지금 드라이브 백업’을 눌러 보세요';
   return '☁️ 마지막 드라이브 백업 '+fmtAt(Date.parse(c.lastAt))+(c.lastFileName?' · '+c.lastFileName:'');
 }
@@ -11738,8 +11772,11 @@ async function saveNow(kind,opts){
   if(opts.manual){gdStatus='pushing';setState(stateText(),false);}
   try{
     var payload=buildBackup();
+    /* v77: forceRev 가 있으면 그 값을 expectedRev 로 보낸다 — `이 기기 내용으로 올리기`가
+       meta() 로 읽은 드라이브 최신 rev 를 그대로 넘겨 충돌을 풀고 올린다 */
+    var expectedRev=(opts.forceRev!=null)?Number(opts.forceRev||0):Number(cfg().lastRev||0);
     var body={action:'drive_save',code:cfg().code,app:GD_APP,kind:kind,
-      expectedRev:Number(cfg().lastRev||0),summary:driveSummary(),payload:payload};
+      expectedRev:expectedRev,summary:driveSummary(),payload:payload};
     var data=await postJSON(body);
     if(data.ok===false&&data.error==='conflict'){
       gdStatus='conflict';
@@ -11792,6 +11829,21 @@ async function pullLatest(){
   }catch(e){/* 다음 백업에서 다시 맞춘다 */}
   return {file:d,r:r};
 }
+/** v77: 이 기기 기록으로 드라이브에 올리기 — 드라이브의 지금 rev 를 읽어 그 rev 를 expectedRev(forceRev)로 보낸다.
+ *  이 기기 lastRev 가 0 이거나 옛 값(2 등)으로 어긋나 있어도 성공하면 saveNow 가 lastRev·lastAt·lastFileName·sig 를
+ *  정상 갱신하고 gdStatus='ok' 로 돌려놓으므로 다음 정오·자정 자동 백업이 그대로 동작한다. */
+async function forceUpload(){
+  if(!gdReady())throw new Error('웹 앱 URL과 백업 코드를 먼저 넣어 주세요.');
+  if(gdBusy)await waitIdle();
+  if(gdBusy)throw new Error('드라이브 백업이 끝나기를 기다리고 있어요 — 잠시 뒤 다시 눌러 주세요');
+  var m;
+  try{m=await meta();}
+  catch(e){gdStatus='error';gdErr=niceErr(e);setState(stateText(),true);throw new Error(gdErr);}
+  var r=await saveNow('daily',{manual:true,forceRev:Number(m&&m.rev||0)});
+  if(r&&r.ok===true)return r;
+  if(r&&r.conflict)throw new Error('그사이 드라이브에 더 새 백업이 생겼어요 — 다시 한 번 눌러 주세요');
+  throw new Error(gdErr||'드라이브에 올리지 못했어요');
+}
 /** 고른 백업으로 복원 — ① 지금 기록을 safety 로 먼저 저장 ② 고른 파일을 받아 반영 */
 async function restoreFrom(item){
   var safety=await saveNow('safety',{silent:true});
@@ -11814,14 +11866,21 @@ async function restoreFrom(item){
 function showConflict(lm){
   var box=document.getElementById('modal-gdconf');
   if(!box)return;
+  gdStatus='conflict';gdErr='';
   var sub=document.getElementById('gdc-sub');
   if(sub){
+    var mine=driveSummary();
     sub.innerHTML='다른 기기가 <b>더 최신 백업</b>을 드라이브에 올려 두어서, 이 기기 기록으로 덮어쓰지 않고 멈췄습니다.'
       +'<br><br>드라이브 최신본 · '+escG(lm&&lm.savedAt?fmtAt(lm.savedAt):'시각 모름')
+      +(lm&&lm.rev?' · rev '+escG(lm.rev):'')
       +(lm&&lm.fileName?'<br>'+escG(lm.fileName):'')
-      +(lm&&lm.summary?'<br>'+escG(lm.summary):'');
+      +(lm&&lm.summary?'<br>'+escG(lm.summary):'')
+      +(mine?'<br>이 기기 지금 기록 · '+escG(mine):'')
+      +'<br><br><b>이 기기 내용으로 올리기</b> → 이 기기 기록이 더 최신일 때 (드라이브의 오늘 파일을 이 기기 기록으로 올려요)'
+      +'<br><b>드라이브 최신본 받아오기</b> → 드라이브 백업으로 되돌릴 때 (지금 기록은 복원 전 사본으로 먼저 남겨요)';
   }
   box.classList.remove('hidden');
+  setState(stateText(),true);
   toast('다른 기기에 더 최신 백업이 있어 덮어쓰기를 막았어요');
 }
 
@@ -11926,7 +11985,17 @@ async function checkConn(){
     var where=(h.folderName||'피클_앱_백업')+'/'+GD_FOLDER_LABEL;
     if(m.exists){
       if(m.fileName)writeCfg({lastFileName:String(m.fileName)});
-      setState('연결됨 · '+where+' · 최신 '+fmtAt(m.savedAt)+(m.summary?' · '+m.summary:''),false);
+      /* v77: 드라이브 meta() 의 rev 를 상태에 함께 보여 주고, 이 기기 lastRev 보다 크면 충돌 상태로 표시한다 */
+      var drvRev=Number(m.rev||0), myRev=Number(cfg().lastRev||0);
+      var line='연결됨 · '+where+' · 최신 '+fmtAt(m.savedAt)+(drvRev?' · rev '+drvRev:'')+(m.summary?' · '+m.summary:'');
+      if(drvRev>myRev){
+        gdStatus='conflict';gdErr='';
+        setState(line+' — 이 기기 확인 rev '+(myRev||0)+'보다 드라이브가 새로워요. ‘지금 드라이브 백업’을 누르면 이 기기 내용으로 올릴 수 있어요',true);
+      }else{
+        if(gdStatus==='conflict')gdStatus='ok';
+        gdErr='';
+        setState(line+(myRev?' · 이 기기 rev '+myRev:''),false);
+      }
     }else{
       setState('연결됨 · '+where+' · 아직 백업 없음 — ‘지금 드라이브 백업’을 눌러 보세요',false);
     }
@@ -11946,16 +12015,28 @@ async function checkConn(){
   var closeL=document.getElementById('gdl-close');
   var closeC=document.getElementById('gdc-close');
   var pullC=document.getElementById('gdc-pull');
+  var forceC=document.getElementById('gdc-force');
   if(ck)ck.addEventListener('click',checkConn);
   if(nw)nw.addEventListener('click',async function(){
     readInputs();
     if(!gdReady()){toast('웹 앱 URL과 백업 코드를 먼저 넣어 주세요');return;}
     if(gdBusy){toast('조금 전에 백업했어요');return;}
     if(gdTimer){clearTimeout(gdTimer);gdTimer=0;}
+    nw.disabled=true;
     try{
+      /* v77: 누르기 전에 드라이브 meta() 로 최신 rev 를 확인 — 이 기기 lastRev 가 0 이거나 옛 값으로
+         어긋나 있으면 서버가 조용히 받아 버리지 않게 세 버튼 팝업으로 먼저 물어본다 */
+      var m=await meta();
+      if(m&&m.exists&&Number(m.rev||0)>Number(cfg().lastRev||0)){
+        showConflict(m);
+        return;
+      }
       var r=await saveNow('daily',{manual:true});
-      if(r&&r.ok!==false)toast('☁️ 구글 드라이브에 백업했어요 · '+driveSummary());
-    }catch(e){toast('드라이브 백업에 실패했어요 · '+niceErr(e));}
+      if(r&&r.ok!==false&&!r.conflict)toast('☁️ 구글 드라이브에 백업했어요 · '+driveSummary());
+    }catch(e){
+      gdStatus='error';gdErr=niceErr(e);setState(stateText(),true);
+      toast('드라이브 백업에 실패했어요 · '+niceErr(e));
+    }finally{nw.disabled=false;}
   });
   if(rs)rs.addEventListener('click',openRestore);
   function keyed(el){
@@ -11969,6 +12050,23 @@ async function checkConn(){
   });
   if(closeC)closeC.addEventListener('click',function(){
     var b=document.getElementById('modal-gdconf');if(b)b.classList.add('hidden');
+  });
+  if(forceC)forceC.addEventListener('click',async function(){
+    readInputs();
+    if(!gdReady()){toast('웹 앱 URL과 백업 코드를 먼저 넣어 주세요');return;}
+    if(gdBusy){toast('조금 전에 백업했어요 — 잠시 뒤 다시 눌러 주세요');return;}
+    var box=document.getElementById('modal-gdconf');
+    var oldTxt=forceC.textContent;
+    forceC.disabled=true;forceC.textContent='올리는 중…';
+    try{
+      await forceUpload();
+      if(box)box.classList.add('hidden');
+      toast('☁️ 이 기기 기록으로 드라이브에 백업했어요 · '+driveSummary());
+    }catch(e){
+      toast('이 기기 내용으로 올리지 못했어요 · '+niceErr(e));
+    }finally{
+      forceC.disabled=false;forceC.textContent=oldTxt;
+    }
   });
   if(pullC)pullC.addEventListener('click',async function(){
     var b=document.getElementById('modal-gdconf');if(b)b.classList.add('hidden');
@@ -11997,7 +12095,8 @@ setInterval(function(){try{maybeSlot();}catch(e){}},60000);
 window.__drive={ready:gdReady,cfg:cfg,state:function(){return {status:gdStatus,error:gdErr};},
   check:checkConn,now:function(){return saveNow('daily',{manual:true});},
   silent:function(){return saveNow('daily',{silent:true});},safety:function(){return saveNow('safety',{silent:true});},
-  list:listFiles,restore:restoreFrom,pull:pullLatest,watch:watch,slot:slotNow,touch:maybeSlot,sync:syncUI};
+  list:listFiles,restore:restoreFrom,pull:pullLatest,watch:watch,slot:slotNow,touch:maybeSlot,sync:syncUI,
+  meta:meta,force:forceUpload,conflict:showConflict};
 })();
 </script>
 </body>

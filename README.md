@@ -298,7 +298,7 @@ npx wrangler deploy cloudflare-worker.js --name naver-weather --compatibility-da
 
 Worker 응답: `GET /health`(인증 없음) → `{ ok, hasCode }`, `GET /backup?app=morning` → `{ ok, slots:[{id,label,savedAt,summary}] }`, `GET /backup?app=morning&slot=<id>` → `{ ok, slot:{…,payload} }`, `POST /backup?app=morning` → `{ ok, id, label, savedAt, count }`. 코드 불일치 401, 없는 슬롯 404, 모든 응답에 CORS 헤더. **`kv.list()`는 부르지 않습니다** — `kv.get`·`kv.put`만 써서 무료 일일 한도를 태우지 않습니다.
 
-## ☁️ 구글 드라이브 날짜별 백업 — 선택 (v76)
+## ☁️ 구글 드라이브 날짜별 백업 — 선택 (v76 · v77 덮어쓰기 풀기)
 `⚙️ 설정 → ⚙️ 시스템`의 Cloudflare 칸 **아래** `☁️ 구글 드라이브 날짜별 백업` 카드에 **웹 앱 URL(`…/exec`)** 과 **백업 코드**를 넣으면, 그날 파일이 구글 드라이브 **`피클_앱_백업/등원대시보드`** 에 날짜마다 하나씩 쌓입니다(`morning-backup-YYYY-MM-DD.json`). 서연 님의 통합 Apps Script 하나로 네 앱(독서 캘린더·학급일지·등원 대시보드·성장 캘린더)이 같은 폴더 구조를 씁니다.
 
 ```
@@ -311,7 +311,8 @@ Worker 응답: `GET /health`(인증 없음) → `{ ok, hasCode }`, `GET /backup?
 
 - **올리기** — `POST`(`Content-Type: text/plain;charset=utf-8`) 본문 `{ action:'drive_save', code, app:'morning', kind:'daily', expectedRev, summary, payload }`. `payload` 는 `.json` 백업과 같은 `buildBackup()` 결과라, 복원도 같은 `parseBackup`/`applyBackup` 한 길입니다.
 - **자동 저장 시점** — 정오 12:00 · 자정 00:00 슬롯(앱이 켜져 있으면 1분마다 확인, 꺼져 있었으면 슬롯이 지난 뒤 처음 열 때 한 번) + 보호자가 설정을 바꾸거나 포켓몬을 새로 잡았을 때 6초 디바운스. **아이가 완료 버튼만 눌러 생긴 저장은 내용 서명(`cbSig`)이 그대로라 올리지 않습니다**(Cloudflare와 같은 규칙).
-- **덮어쓰기 잠금** — 마지막으로 안 `rev` 를 `expectedRev` 로 보내고, 드라이브에 더 새 백업이 있으면 서버가 `{ ok:false, error:'conflict', latestMeta }` 로 막습니다. 그때는 올리지 않고 `☁️ 덮어쓰기를 막았어요` 창(최신본 시각·파일명·요약 + `드라이브 최신본 받아오기`)을 띄웁니다. 자동 백업이 아이 화면 위에 창을 띄우지는 않고(상태 문구로만 알림) 보호자가 설정을 보고 있을 때만 창이 뜹니다.
+- **덮어쓰기 잠금** — 마지막으로 안 `rev` 를 `expectedRev` 로 보내고, 드라이브에 더 새 백업이 있으면 서버가 `{ ok:false, error:'conflict', latestMeta }` 로 막습니다. 그때는 올리지 않고 `☁️ 덮어쓰기를 막았어요` 창을 띄웁니다 — **v77**: 2행 세 버튼 `이 기기 내용으로 올리기`(노랑) · `드라이브 최신본 받아오기`(하늘) · `닫기`(회색), 본문에 드라이브 최신본(시각·rev·파일명·요약)과 이 기기 지금 기록(요약)을 함께 보여 줍니다. 자동 백업은 아이 화면 위에 창을 띄우지 않고(상태 문구로만 알림) 보호자가 설정을 보고 있을 때만 창이 뜹니다.
+- **`이 기기 내용으로 올리기` (v77)** — `meta()` 로 드라이브의 지금 `rev` 를 읽고, 그 rev 를 `expectedRev` 로 `saveNow('daily',{manual:true, forceRev})` 에 보내 이 기기 기록을 올립니다. 성공하면 `lastRev`·`lastAt`·`lastFileName`·`sig` 가 정상 갱신되고 충돌 상태가 풀려 다음 정오·자정 자동 백업이 그대로 동작합니다. 이 기기 `lastRev` 가 `0` 이거나 옛 값(2 등)으로 어긋나 있어도 한 번에 풀립니다. `연결 확인` 은 `meta()` 의 `rev` 를 상태 문구에 적고, 드라이브 `rev` 가 이 기기 `lastRev` 보다 크면 충돌 상태로 표시합니다. `지금 드라이브 백업` 은 누를 때 먼저 `meta()` 의 `rev` 를 확인해 그런 경우에도 같은 세 버튼 창을 띄웁니다.
 - **`☁️ 드라이브 날짜별 복원`** — `drive_list` 로 날짜·종류(`날짜별`/`복원 전 사본`)·파일명·크기·시각을 보여 주고, 고르면 **먼저 지금 이 기기 기록을 `kind:'safety'`(복원 전 사본)로 저장한 뒤** `drive_load` 로 받아 복원합니다. 사본을 남기지 못하면 복원을 멈춥니다. 복원 뒤에는 `lastRev` 를 드라이브 최신 `rev` 에 맞춰 다음 백업이 엉뚱한 잠금에 걸리지 않게 합니다.
 - **주소·코드는 별도 키(`morningDashboard.googleDriveBackup.v1`)에만** 저장되고 백업 payload에는 실리지 않습니다(공개 저장소 하드코딩 없음 — 입력 칸 기본값 비어 있음). 기존 `.json` 백업과 Cloudflare KV 백업은 그대로 함께 동작합니다.
 
