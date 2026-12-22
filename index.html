@@ -1,4 +1,9 @@
 <!doctype html>
+<!-- v79 (2026-12-22): 포켓몬 도감 카드 번호순 정렬 (서연 님 요청 — "등원보드 포켓몬 도감을 포켓몬 번호 순서대로 정렬되게 해줘. 지금은 뒤죽박죽인 느낌이야" · "전체, 내 포켓몬 모두 번호순으로 대기").
+     ① `POKEMON` 은 `DEX_BASE`(100) · `DEX_NEW`(100) · `DEX_V78`(100) 을 이어 붙인 순서 그대로 둔다(id·기록 `S.caught`·뽑기·배틀·강화·백업 로직 무변경).
+        대신 도감 렌더 전용 정렬본 `DEX_SORTED=[...POKEMON].sort((a,b)=>a.id-b.id)` 를 하나 더 둔다 — 공식 도감 번호(전국도감 id) 오름차순.
+     ② `renderPoke()` 의 카드 목록은 `전체` 탭이든 `내 포켓몬` 탭이든 `DEX_SORTED` 에서 뽑는다 → 두 탭 모두 번호순(1 이상해씨 → 1008 미라이돈)으로 보인다.
+     ③ 버전 표기 `html.v79` 추가. 도감 데이터 300종·기록 형식·Cloudflare/구글 드라이브 백업은 손대지 않았다. -->
 <!-- v78 (2026-12-22): 포켓몬 도감 200종 → **300종** (서연 님 요청 — "붐볼, 찌리리공, 1,2세대 포켓몬 빠진 것들 추가. 포켓몬 300마리로 늘리기").
      ① `DEX_V78` 100종 추가(공식 도감 번호순): 빠진 1·2세대 중 인기 포켓몬 100종(찌리리공 #100 · 붐볼 #101 포함).
         기존 `DEX_BASE`(100) · `DEX_NEW`(100)의 순서·번호·이름은 한 글자도 바꾸지 않았다 — S.caught 가 id 를 가리키므로 기존 도감·포획 기록·설정은 그대로 유지된다.
@@ -3785,6 +3790,10 @@ const POKEMON=[...DEX_BASE,...DEX_NEW,...DEX_V78].map(([id,name])=>{
     hp:s[0],atk:s[1],def:s[2],types:s.slice(3).filter(Boolean),
     stage:e[0],line:e[1]};
 });
+/* v79: 도감에 보여 줄 순서 — 공식 도감 번호(전국도감 id) 오름차순.
+   POKEMON 배열 자체(DEX_BASE·DEX_NEW·DEX_V78 이어 붙인 순서)는 id·S.caught·뽑기·배틀·강화가 그대로 기대하므로 건드리지 않고,
+   도감 렌더(전체 · 내 포켓몬)만 이 정렬본을 쓴다. */
+const DEX_SORTED=[...POKEMON].sort((a,b)=>a.id-b.id);
 const TASKS=[                                  /* 등원 날 5가지 */
   {k:'toilet',label:'화장실',            img:'task-1'},
   {k:'bag',   label:'가방 준비',         img:'task-2'},
@@ -7214,7 +7223,8 @@ function renderPoke(){
   document.getElementById('chip-all').textContent=`전체 (${POKEMON.length})`;
   document.getElementById('chip-caught').textContent=`내 포켓몬 (${kinds})`;
   document.querySelectorAll('.pk-chip').forEach(b=>b.classList.toggle('on',b.dataset.f===pkFilter));
-  const list=pkFilter==='caught'?POKEMON.filter(p=>m[p.id]):POKEMON;
+  /* v79: 전체·내 포켓몬 모두 공식 도감 번호 오름차순(DEX_SORTED)으로 보여 준다 */
+  const list=pkFilter==='caught'?DEX_SORTED.filter(p=>m[p.id]):DEX_SORTED;
   const next=nextTarget();
   /* 가장 마지막에 잡은 1마리 (S.caught 는 잡은 순서대로 쌓이므로 마지막 요소가 최근) */
   const lastId=S.caught.length?Number(S.caught[S.caught.length-1].id):null;
@@ -11670,6 +11680,7 @@ scheduleSongTick();
 document.documentElement.classList.add('v76');           /* 버전 표기 */
 document.documentElement.classList.add('v77');           /* 버전 표기 — 충돌 팝업에 `이 기기 내용으로 올리기` */
 document.documentElement.classList.add('v78');           /* 버전 표기 — 포켓몬 300종(빠진 1·2세대 100종 추가) */
+document.documentElement.classList.add('v79');           /* 버전 표기 — 도감 전체·내 포켓몬 번호순 정렬 */
 
 var GD_KEY='morningDashboard.googleDriveBackup.v1';
 var GD_APP='morning';
